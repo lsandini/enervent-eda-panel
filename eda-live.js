@@ -94,6 +94,7 @@ const COILS = [
   { addr: 3,  key: 'OVERPRESSURE', name: 'Overpressure',   conf: 'high' },
   { addr: 10, key: 'BOOST',        name: 'Manual boost',   conf: 'high' },
   { addr: 52, key: 'COOLING_ALLOWED', name: 'Cooling allowed', conf: 'high' },
+  { addr: 53, key: 'HEATRECOVERY_ALLOWED', name: 'Heat recovery allowed', conf: 'high' },
   { addr: 54, key: 'HEATING_ALLOWED', name: 'Heating allowed', conf: 'high' },
   { addr: 55, key: 'DEFROST_ALLOWED', name: 'Defrosting allowed', conf: 'high' },
   { addr: 12, key: 'SUMMER_NIGHT_COOL', name: 'Summer-night cooling allowed', conf: 'high' },

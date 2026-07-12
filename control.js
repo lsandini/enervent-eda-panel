@@ -61,12 +61,15 @@ const WRITABLE = [
   { key: 'AWAY_LONG', addr: 2,  kind: 'coil', name: 'Away long mode', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: true },
   { key: 'OVERPRESSURE', addr: 3, kind: 'coil', name: 'Overpressure', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: true },
   { key: 'BOOST',     addr: 10, kind: 'coil', name: 'Manual boost',   unit: '', scale: 1, min: 0, max: 1, step: 1, verified: true },
-  // Function-enable settings (coils), addresses from jalle19/eda-modbus-bridge,
-  // confirmed by reading consistent live state (coolingAllowed=1 & unit cooling,
-  // heatingAllowed=0 in summer). These are the global heating/cooling on-off
-  // toggles the wall-panel service menu exposes. Write path unproven here — kept
-  // verified:false until a deliberate on-device toggle-and-restore confirms each.
+  // Function-enable settings (coils). Names/addresses from the official Enervent
+  // Modbus register list (1x0052 Cooling, 1x0053 HR, 1x0054 Heating, 1x0055
+  // Defrosting) and jalle19/eda-modbus-bridge, confirmed by consistent live
+  // state (coolingAllowed=1 & unit cooling, heatingAllowed=0 in summer, HR=1).
+  // These are the global heat-recovery/heating/cooling on-off toggles from the
+  // wall-panel service menu. Write path unproven here — verified:false until a
+  // deliberate on-device toggle-and-restore confirms each.
   { key: 'COOLING_ALLOWED', addr: 52, kind: 'coil', name: 'Cooling allowed', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false },
+  { key: 'HEATRECOVERY_ALLOWED', addr: 53, kind: 'coil', name: 'Heat recovery allowed', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false },
   { key: 'HEATING_ALLOWED', addr: 54, kind: 'coil', name: 'Heating allowed', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false },
   { key: 'DEFROST_ALLOWED', addr: 55, kind: 'coil', name: 'Defrosting allowed', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false },
   { key: 'SUMMER_NIGHT_COOL', addr: 12, kind: 'coil', name: 'Summer-night cooling allowed', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false },

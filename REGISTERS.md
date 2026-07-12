@@ -116,20 +116,23 @@ Set one → the bridge convention disables the others. **Present = all off.**
 
 | Coil | Setting | Live | Notes |
 |-----:|---------|-----:|-------|
-| **52** | **Cooling allowed** | **1** | global cooling on/off |
-| **54** | **Heating allowed** | **0** | global heating on/off (off for summer) |
+| **52** | **Cooling allowed** (1x0052 "Cooling") | **1** | global cooling on/off |
+| **53** | **Heat recovery allowed** (1x0053 "HR") | **1** | global heat-recovery on/off |
+| **54** | **Heating allowed** (1x0054 "Heating") | **0** | global heating on/off (off for summer) |
 | 18 | Away heating allowed | 1 | |
 | 19 | Away cooling allowed | 1 | |
 | 20 | Long-away heating allowed | 0 | |
 | 21 | Long-away cooling allowed | 0 | |
-| 55 | Defrosting allowed | 1 | |
+| 55 | Defrosting of heat recovery allowed | 1 | |
 | 12 | Summer-night cooling allowed | 0 | |
 | 40 | Eco mode | 0 | MD-automation only (ignored on EDA) |
 
-> These are exactly the "toggle heating / cooling on-off" functions from the
-> wall panel's service menu. **Heat recovery (LTO) has no on/off coil** — it is
-> passive and always active; what you influence is defrosting (55),
-> summer-night cooling (12), and the heating/cooling-allowed flags above.
+> These are exactly the "toggle heating / cooling / heat-recovery on-off"
+> functions from the wall panel's service menu. Coils **52 / 53 / 54** are the
+> three thermal functions (Cooling / HR / Heating) as named in the official
+> Enervent Modbus register list; defrosting (55) and summer-night cooling (12)
+> are related sub-toggles. Heat recovery is otherwise passive — coil 53 gates
+> whether it is used at all.
 
 ### Read-only status coils
 
