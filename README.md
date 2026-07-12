@@ -36,14 +36,22 @@ quirks (see `PROTOCOL.md`) and exposes clean JSON.
 
 Requires **Node.js 18+** (uses only built-in modules — nothing to `npm install`).
 
+First, configure your device connection:
+
 ```bash
+cp .env.example .env      # then edit .env with your gateway IP + credentials
 node server.js
 # → open http://localhost:3005
 ```
 
-Environment:
-- `PORT` — override the default `3005`.
-- Device host / credentials are constants at the top of `server.js` and `eda-live.js`.
+Configuration (via `.env`, loaded by `config.js` — see `.env.example`):
+- `EDA_HOST` — gateway host/IP (default `192.168.0.19`)
+- `EDA_USER` / `EDA_PASS` — HTTP Basic credentials (`EDA_PASS` is required)
+- `EDA_SLAVE_ID` — Modbus slave id (default `1`)
+- `PORT` — web server port (default `3005`)
+
+`.env` is gitignored — no credentials are committed. The CLI tools
+(`download-eda.js`, `eda-live.js`, `control.js`) read the same `.env`.
 
 ## API (served by the proxy)
 

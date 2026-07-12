@@ -26,20 +26,13 @@ const { listWritable, controlState, setPoint } = require('./control');
 
 // ---- Config ----------------------------------------------------------------
 
-const PORT = process.env.PORT || 3005;
-const DEVICE_HOST = '192.168.0.19';
-const USERNAME = 'freeway';
-const PASSWORD = 'myk553';
+const { DEVICE_HOST, PORT, authHeader } = require('./config');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 
 const HISTORY_TTL_MS = 5 * 60 * 1000; // cache logs 5 min (they update slowly)
 const historyCache = new Map(); // file -> { at, data }
 
 // ---- Device helpers (history via create_csv.cgi) ---------------------------
-
-function authHeader() {
-  return 'Basic ' + Buffer.from(`${USERNAME}:${PASSWORD}`).toString('base64');
-}
 
 /** GET a device URL path, tolerating the gateway's malformed headers. */
 function deviceGet(pathname) {

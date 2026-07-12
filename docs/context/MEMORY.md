@@ -1,0 +1,2 @@
+- [Enervent EDA clone project](enervent-eda-clone-project.md) — building a better responsive web clone of the user's heat-pump panel (C:\Users\docto\Desktop\enervent)
+- [Enervent EDA API protocol](enervent-eda-api-protocol.md) — reverse-engineered get-set.cgi / create_csv.cgi endpoints, Modbus register map, and the 4 critical quirks

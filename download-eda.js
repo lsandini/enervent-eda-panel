@@ -31,20 +31,13 @@ const http = require('http');
 
 // ---- Configuration ---------------------------------------------------------
 
-const HOST = 'http://192.168.0.19';
-const USERNAME = 'freeway';
-const PASSWORD = 'myk553';
+const { DEVICE_HOST, authHeader } = require('./config');
+const HOST = `http://${DEVICE_HOST}`;
 
 // Where to write the JSON files (defaults to this script's folder).
 const OUTPUT_DIR = __dirname;
 
 // ---- Core helpers ----------------------------------------------------------
-
-/** Basic-auth header value for the controller. */
-function authHeader() {
-  const token = Buffer.from(`${USERNAME}:${PASSWORD}`).toString('base64');
-  return `Basic ${token}`;
-}
 
 /**
  * GET a URL from the controller and return the body as text.

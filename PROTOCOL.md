@@ -9,7 +9,7 @@ endpoints directly. This is the foundation for the clone web app.
 | Property | Value |
 |----------|-------|
 | Gateway URL | `http://192.168.0.19` |
-| Auth | HTTP Basic — `freeway` / `myk553` |
+| Auth | HTTP Basic — credentials in `.env` (`EDA_USER` / `EDA_PASS`) |
 | Web server | **thttpd 2.25b** (29 Dec 2003) |
 | Platform | **OpenWRT** Linux box |
 | Fieldbus | **Modbus** via **libmodbus**, EDA controller = **slave_id 1** |

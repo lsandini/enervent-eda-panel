@@ -27,11 +27,8 @@ const { readRegister, readCoil } = require('./eda-live');
 
 // ---- Config ----------------------------------------------------------------
 
-const HOST = '192.168.0.19';
+const { DEVICE_HOST: HOST, SLAVE_ID, authHeader } = require('./config');
 const CGI_PATH = '/fi.stok.enervent.EDAUserInterface/get-set.cgi';
-const USERNAME = 'freeway';
-const PASSWORD = 'myk553';
-const SLAVE_ID = 1;
 const TIMEOUT_MS = 8000;
 const RETRIES = 4;
 
@@ -57,10 +54,6 @@ const WRITABLE = [
 const byKey = (key) => WRITABLE.find((w) => w.key === key);
 
 // ---- Low-level transport ---------------------------------------------------
-
-function authHeader() {
-  return 'Basic ' + Buffer.from(`${USERNAME}:${PASSWORD}`).toString('base64');
-}
 
 function cgiGet(query) {
   return new Promise((resolve, reject) => {

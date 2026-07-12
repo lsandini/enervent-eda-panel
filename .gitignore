@@ -1,10 +1,17 @@
 # Dependencies
 node_modules/
 
+# Secrets / local config (never commit real credentials)
+.env
+
 # Large, regenerable data exports (rolling device logs)
 eda-hourly.json
 eda-10-minute.json
 
-# Local tooling / editor state
-.claude/
+# Runtime logs
 *.log
+
+# Local tooling — keep the claude-mem-lite steering doc so it travels to other
+# machines, but exclude machine-specific state and local permission grants.
+.claude/settings.local.json
+.claude/.plugin_claude_mem_lite_state.json
