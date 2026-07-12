@@ -15,3 +15,6 @@ eda-10-minute.json
 # machines, but exclude machine-specific state and local permission grants.
 .claude/settings.local.json
 .claude/.plugin_claude_mem_lite_state.json
+
+# Local screenshot (contains site address) — never publish
+Capture.JPG
