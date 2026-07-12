@@ -55,28 +55,40 @@ const RETRIES = 4; // Modbus link occasionally times out; retry.
 // against both the CSV logs and the manufacturer's Overview screen.
 
 const HOLDING = [
-  // Confirmed sensors — each cross-checked by exact value match against the
-  // named CSV log tags (see scripts/correlate output in PROTOCOL.md).
-  { addr: 6,  key: 'T_FRS',      name: 'Fresh air (outdoor intake)',      unit: '°C', scale: 10, signed: true,  conf: 'high' },
-  { addr: 7,  key: 'T_SPLY_LTO', name: 'Supply air after heat recovery',  unit: '°C', scale: 10, signed: true,  conf: 'high' },
-  { addr: 8,  key: 'T_SPLY',     name: 'Supply air (to rooms)',           unit: '°C', scale: 10, signed: true,  conf: 'high' },
-  { addr: 9,  key: 'T_WST',      name: 'Waste air (exhaust out)',         unit: '°C', scale: 10, signed: true,  conf: 'high' },
-  { addr: 10, key: 'T_EXT',      name: 'Extract air (from rooms)',        unit: '°C', scale: 10, signed: true,  conf: 'high' },
-  { addr: 11, key: 'T_EXT_LTO2', name: 'Extract-side temp (mirrors r12)', unit: '°C', scale: 10, signed: true,  conf: 'low'  },
-  { addr: 12, key: 'T_EXT_LTO',  name: 'Extract air after heat recovery', unit: '°C', scale: 10, signed: true,  conf: 'high' },
-  { addr: 13, key: 'HumEXT',     name: 'Extract air humidity',            unit: '%',  scale: 1,  signed: false, conf: 'high' },
-  { addr: 35, key: 'RH_MEAN',    name: 'Relative humidity (mean)',        unit: '%',  scale: 1,  signed: false, conf: 'high' },
-  { addr: 49, key: 'CASCADE_I',  name: 'Heating(+)/Cooling(-) demand',    unit: '%',  scale: 1,  signed: true,  conf: 'high' },
+  // Confirmed sensors — cross-checked against the CSV log tags AND the
+  // manufacturer Measurements tab (official label + live value re-verified
+  // per register, 2026-07-12). Keys are the official variable names.
+  { addr: 6,  key: 'T_FRS',      name: 'Fresh air temperature',           unit: '°C', scale: 10, signed: true,  conf: 'high' },
+  { addr: 7,  key: 'T_SPLY_LTO', name: 'Air temperature after heat recovery', unit: '°C', scale: 10, signed: true, conf: 'high' },
+  { addr: 8,  key: 'T_SPLY',     name: 'Room supply air temperature',     unit: '°C', scale: 10, signed: true,  conf: 'high' },
+  { addr: 9,  key: 'T_WST',      name: 'Waste air temperature',           unit: '°C', scale: 10, signed: true,  conf: 'high' },
+  { addr: 10, key: 'T_EXT',      name: 'Room removed air temperature',    unit: '°C', scale: 10, signed: true,  conf: 'high' },
+  { addr: 11, key: 'T_EXT_LTO2', name: 'Removed air before heat recovery (mirrors r12)', unit: '°C', scale: 10, signed: true, conf: 'low' },
+  { addr: 12, key: 'T_EXT_LTO',  name: 'Removed air temperature before heat recovery', unit: '°C', scale: 10, signed: true, conf: 'high' },
+  { addr: 13, key: 'HumEXT',     name: 'Removed air humidity',            unit: '%',  scale: 1,  signed: false, conf: 'high' },
+  { addr: 35, key: 'RH_MEAN',    name: '48h removed air humidity mean',   unit: '%',  scale: 1,  signed: false, conf: 'high' },
+  { addr: 49, key: 'CASCADE_I',  name: 'Heating/Heat recovery/Cooling status', unit: '%', scale: 1, signed: true, conf: 'high' },
   // Room-temperature setpoint — the value the user sets on the panel. Matched
   // to reg 135 because it read exactly 14.0 (×10) when the panel setpoint was
   // 14 °C, and sits in the config block (r132/133=CO2 limits, r138/139=temp
   // limits). Confirm by change-and-diff before marking verified.
   { addr: 135, key: 'SP_ROOM', name: 'Room-temperature setpoint', unit: '°C', scale: 10, signed: true, conf: 'med' },
+  // Fan-speed setpoints — plain percent, NOT ×10. Confirmed by change-and-diff:
+  // panel set to 44% -> reg 53 read 44 (reg 52 stayed at the 30% away preset),
+  // and no register in 1..200 held 440.
+  { addr: 53, key: 'FAN_HOME', name: 'Fan speed setpoint (home)', unit: '%', scale: 1, signed: false, conf: 'high' },
+  { addr: 52, key: 'FAN_AWAY', name: 'Fan speed setpoint (away)', unit: '%', scale: 1, signed: false, conf: 'med' },
 ];
 
 const COILS = [
-  { addr: 13, key: 'COIL13', name: 'Status flag (unconfirmed)', conf: 'low' },
-  { addr: 16, key: 'COIL16', name: 'Status flag (unconfirmed)', conf: 'low' },
+  // Real user-control coils, decompiled from the gateway's GWT app: the mode
+  // listbox writes coil 1 (Away) / coil 2 (Away long) — Present = both off —
+  // and the buttons write coil 3 (Overpressure) / coil 10 (Manual boost).
+  // Coils 13/16/18/etc. that read ON are firmware status flags, not controls.
+  { addr: 1,  key: 'AWAY',         name: 'Away mode',      conf: 'high' },
+  { addr: 2,  key: 'AWAY_LONG',    name: 'Away long mode', conf: 'high' },
+  { addr: 3,  key: 'OVERPRESSURE', name: 'Overpressure',   conf: 'high' },
+  { addr: 10, key: 'BOOST',        name: 'Manual boost',   conf: 'high' },
 ];
 
 // ---- Low-level transport ---------------------------------------------------

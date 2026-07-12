@@ -46,53 +46,60 @@
       </div>
 
       <div class="house-wrap">
-        <svg id="houseSvg" viewBox="0 0 640 360" role="img" aria-label="Airflow diagram">
-          <!-- house outline -->
-          <path class="house" d="M120 180 L320 70 L520 180 L520 320 L120 320 Z" />
-          <line class="ground" x1="60" y1="320" x2="580" y2="320" />
+        <!--
+          Airflow logic: the ventilation unit is implied at the LEFT WALL.
+          Two duct lines cross it:
+            lower line, flowing right:  fresh (outdoor) -> unit -> supply (rooms)
+            upper line, flowing left:   extract (rooms) -> unit -> waste (outdoor)
+          The gap in each line at the wall is where the unit sits; the value
+          change across the gap shows the heat exchange.
+        -->
+        <svg id="houseSvg" viewBox="0 0 640 360" role="img" aria-label="Airflow diagram: fresh air enters the unit at the left wall and is supplied to the rooms; room air is extracted back to the unit and expelled outdoors as waste air">
+          <!-- house outline (left wall at x=190 is the duct wall) -->
+          <path class="house" d="M190 180 L375 70 L560 180 L560 320 L190 320 Z" />
+          <line class="ground" x1="40" y1="320" x2="600" y2="320" />
+          <!-- implied unit: duct stubs through the wall -->
+          <line class="duct" x1="180" y1="218" x2="204" y2="218" />
+          <line class="duct" x1="180" y1="280" x2="204" y2="280" />
 
-          <!-- FRESH air in (outdoor -> unit), bottom left -->
+          <!-- 1 · FRESH air: outdoors -> unit (enters through the left wall) -->
           <g class="flow" id="flowFresh">
-            <path class="arrow" d="M40 250 H150" marker-end="url(#arrowIn)"/>
-            <text class="flow-label" x="40" y="235">Fresh air</text>
-            <text class="flow-val" id="valFresh" x="40" y="285">— °C</text>
+            <path class="arrow" d="M40 280 H156"/>
+            <path class="ahead" d="M176 280 l-16 -9 v18 z"/>
+            <text class="flow-label" x="40" y="265">Fresh air in</text>
+            <text class="flow-val" id="valFresh" x="40" y="308">— °C</text>
           </g>
 
-          <!-- SUPPLY air (unit -> rooms) -->
+          <!-- 2 · SUPPLY air: unit -> rooms (continues the lower line indoors) -->
           <g class="flow" id="flowSupply">
-            <path class="arrow" d="M180 250 H300" marker-end="url(#arrowIn)"/>
-            <text class="flow-label" x="185" y="235">Supply → rooms</text>
-            <text class="flow-val" id="valSupply" x="185" y="285">— °C</text>
+            <path class="arrow" d="M208 280 H460"/>
+            <path class="ahead" d="M480 280 l-16 -9 v18 z"/>
+            <text class="flow-label" x="480" y="265" text-anchor="end">Supply to rooms</text>
+            <text class="flow-val" id="valSupply" x="480" y="308" text-anchor="end">— °C</text>
           </g>
 
-          <!-- EXTRACT air (rooms -> unit) -->
+          <!-- 3 · EXTRACT air: rooms -> unit (upper line, flowing back left) -->
           <g class="flow" id="flowExtract">
-            <path class="arrow" d="M470 250 H360" marker-end="url(#arrowIn)"/>
-            <text class="flow-label" x="360" y="235">Extract ← rooms</text>
-            <text class="flow-val" id="valExtract" x="360" y="285">— °C</text>
+            <path class="arrow" d="M480 218 H228"/>
+            <path class="ahead" d="M208 218 l16 -9 v18 z"/>
+            <text class="flow-label" x="480" y="203" text-anchor="end">Extract from rooms</text>
+            <text class="flow-val" id="valExtract" x="480" y="246" text-anchor="end">— °C</text>
           </g>
 
-          <!-- WASTE air (unit -> outdoor), up through roof -->
+          <!-- 4 · WASTE air: unit -> outdoors (upper line exits the house) -->
           <g class="flow" id="flowWaste">
-            <path class="arrow" d="M470 150 V60" marker-end="url(#arrowUp)"/>
-            <text class="flow-label" x="440" y="45">Waste air</text>
-            <text class="flow-val" id="valWaste" x="500" y="110">— °C</text>
+            <path class="arrow" d="M176 218 H60"/>
+            <path class="ahead" d="M40 218 l16 -9 v18 z"/>
+            <text class="flow-label" x="40" y="203">Waste air out</text>
+            <text class="flow-val" id="valWaste" x="40" y="246">— °C</text>
           </g>
 
-          <!-- indoor readout -->
+          <!-- indoor readout, under the roof -->
           <g class="indoor">
-            <text class="indoor-h" x="320" y="150" text-anchor="middle">Indoor</text>
-            <text class="indoor-rh" id="valRH" x="320" y="185" text-anchor="middle">—% RH</text>
+            <text class="indoor-h" x="375" y="122" text-anchor="middle">Indoor</text>
+            <text class="indoor-rh" id="valRH" x="375" y="154" text-anchor="middle">—% RH</text>
+            <text class="indoor-mode" id="valMode" x="375" y="178" text-anchor="middle"></text>
           </g>
-
-          <defs>
-            <marker id="arrowIn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-              <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
-            </marker>
-            <marker id="arrowUp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-              <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
-            </marker>
-          </defs>
         </svg>
       </div>
 
@@ -147,8 +154,7 @@
             To arm writes, restart the server with <code>ENABLE_WRITES=1</code>.</div>
         </div>
       </div>
-      <p class="hint">Every control is allowlisted, range-checked, and audited. Points marked
-        <span class="badge low">unverified</span> have not yet had their write path confirmed on-device.</p>
+      <p class="hint">Every control is allowlisted, range-checked, verified by read-back, and audited.</p>
       <div class="cards" id="controlCards"></div>
     </section>
 

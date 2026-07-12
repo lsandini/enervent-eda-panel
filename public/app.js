@@ -109,6 +109,13 @@ function renderLive(snap) {
 
   // Coils
   const coils = snap.coils || {};
+
+  // Presence mode in the house diagram (same logic as the original UI:
+  // Present = away and away-long both off).
+  const cv = (k) => (coils[k] && coils[k].error == null ? coils[k].value : null);
+  const away = cv('AWAY'), awayLong = cv('AWAY_LONG');
+  $('valMode').textContent =
+    awayLong ? 'Away long' : away ? 'Away' : away == null ? '' : 'Present';
   $('coilGrid').innerHTML = Object.entries(coils).map(([key, c]) => {
     if (c.error) return `<div class="card err"><div class="k">${key}</div><div class="v">error</div></div>`;
     return `<div class="card"><div class="k">${key} <span class="badge ${c.value ? 'on' : 'off'}">${c.value ? 'on' : 'off'}</span></div>
@@ -127,8 +134,8 @@ const METRICS = [
   { key: 'T_SPLY', label: 'Supply air temp', unit: '°C' },
   { key: 'T_EXT', label: 'Extract air temp', unit: '°C' },
   { key: 'T_WST', label: 'Waste air temp', unit: '°C' },
-  { key: 'T_EXT_LTO', label: 'Extract after heat rec.', unit: '°C' },
-  { key: 'T_SPLY_LTO', label: 'Supply after heat rec.', unit: '°C' },
+  { key: 'T_EXT_LTO', label: 'Removed air before heat rec.', unit: '°C' },
+  { key: 'T_SPLY_LTO', label: 'Air temp after heat rec.', unit: '°C' },
   { key: 'RH_MEAN', label: 'Relative humidity', unit: '%' },
   { key: 'HumEXT', label: 'Extract humidity', unit: '%' },
   { key: 'CASCADE_I', label: 'Heating/Cooling demand', unit: '%' },
@@ -255,26 +262,26 @@ async function loadControls() {
 }
 
 function liveValueFor(w) {
-  // Match a writable point to a live reading by register address, if present.
+  // Match a writable point to a live reading by address WITHIN its own kind —
+  // coil and holding-register address spaces overlap (e.g. coil 13 vs reg 13).
   if (!lastLive) return null;
-  const all = { ...lastLive.holding, ...lastLive.coils };
-  for (const p of Object.values(all)) if (p.addr === w.addr && p.error == null) return p.value;
+  const pool = w.kind === 'coil' ? lastLive.coils : lastLive.holding;
+  for (const p of Object.values(pool || {})) if (p.addr === w.addr && p.error == null) return p.value;
   return null;
 }
 
 function renderControl(w) {
   const cur = liveValueFor(w);
-  const badge = w.verified ? '' : '<span class="badge low">unverified</span>';
   const curTxt = cur == null ? '—' : `${cur}${w.unit}`;
   if (w.kind === 'coil') {
     return `<div class="card ctrl-card" data-key="${w.key}">
-      <div class="ctrl-name"><span>${w.name}</span>${badge}</div>
+      <div class="ctrl-name"><span>${w.name}</span></div>
       <div class="ctrl-cur" data-cur>${cur == null ? '—' : (cur ? 'ON' : 'OFF')}</div>
       <button class="apply-btn toggle" data-toggle>Toggle</button>
       <div class="ctrl-result" data-result></div></div>`;
   }
   return `<div class="card ctrl-card" data-key="${w.key}">
-    <div class="ctrl-name"><span>${w.name}</span>${badge}</div>
+    <div class="ctrl-name"><span>${w.name}</span></div>
     <div class="ctrl-cur" data-cur>current ${curTxt}</div>
     <div class="stepper">
       <button data-dec>−</button>

@@ -41,14 +41,27 @@ const AUDIT_LOG = path.join(__dirname, 'control-audit.log');
 // probe? All false until confirmed on-device.
 
 // Firmware exposes a Room-temperature setpoint only (NO supply-air setpoint).
-// Setpoint = reg 135 (read 14.0 ×10 when the panel showed 14 °C). Still
-// verified:false until change-and-diff confirms scale + step on-device.
+// Setpoint = reg 135, ×10. Write path proven on-device 2026-07-12: armed
+// write 14->15 °C (raw 140->150) succeeded with read-back confirmation.
 const WRITABLE = [
-  { key: 'SP_ROOM',  addr: 135, kind: 'reg', name: 'Room-temperature setpoint', unit: '°C', scale: 10, min: 10, max: 30, step: 1, verified: false },
-  { key: 'FAN_HOME', addr: 53, kind: 'reg',  name: 'Fan speed (home)',    unit: '%',  scale: 1,  min: 0,  max: 100, step: 10, verified: false },
-  { key: 'FAN_AWAY', addr: 52, kind: 'reg',  name: 'Fan speed (away)',    unit: '%',  scale: 1,  min: 0,  max: 100, step: 10, verified: false },
-  { key: 'BOOST',    addr: 16, kind: 'coil', name: 'Manual boost',        unit: '',   scale: 1,  min: 0,  max: 1,   step: 1,  verified: false },
-  { key: 'AWAY',     addr: 18, kind: 'coil', name: 'Away mode',           unit: '',   scale: 1,  min: 0,  max: 1,   step: 1,  verified: false },
+  { key: 'SP_ROOM',  addr: 135, kind: 'reg', name: 'Room-temperature setpoint', unit: '°C', scale: 10, min: 10, max: 30, step: 1, verified: true },
+  // Fan speed is stored as plain percent, NOT ×10: panel set to 44% -> reg 53
+  // read exactly 44, and a 1..200 scan found no register holding 440. Reg 52
+  // stayed at the 30% away preset. FAN_HOME write path proven on-device
+  // 2026-07-12: armed write 44->45 succeeded with read-back confirmation.
+  // FAN_AWAY shares the block/scale but hasn't been write-tested itself.
+  { key: 'FAN_HOME', addr: 53, kind: 'reg',  name: 'Fan speed (home)',    unit: '%',  scale: 1,  min: 0,  max: 100, step: 1, verified: true },
+  { key: 'FAN_AWAY', addr: 52, kind: 'reg',  name: 'Fan speed (away)',    unit: '%',  scale: 1,  min: 0,  max: 100, step: 1, verified: false },
+  // Coil addresses decompiled from the gateway's GWT app (mode-panel handlers):
+  // the mode listbox writes coil 1 (Away) / coil 2 (Away long) — Present = both
+  // off; the buttons write coil 3 (Overpressure) and coil 10 (Manual boost).
+  // Earlier guesses 16/18 were firmware status flags that ignore writes (18
+  // even flips by itself). The GWT UI also refuses mode changes while certain
+  // alarms are active, so a failed mode write may be alarm-related.
+  { key: 'AWAY',      addr: 1,  kind: 'coil', name: 'Away mode',      unit: '', scale: 1, min: 0, max: 1, step: 1, verified: true },
+  { key: 'AWAY_LONG', addr: 2,  kind: 'coil', name: 'Away long mode', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: true },
+  { key: 'OVERPRESSURE', addr: 3, kind: 'coil', name: 'Overpressure', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false },
+  { key: 'BOOST',     addr: 10, kind: 'coil', name: 'Manual boost',   unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false },
 ];
 
 const byKey = (key) => WRITABLE.find((w) => w.key === key);
@@ -69,11 +82,17 @@ function cgiGet(query) {
 /** Actually send a write. ONLY reached when armed + validated. */
 async function sendWrite(kind, addr, raw) {
   const param = kind === 'coil' ? 'coil_addr' : 'holding_reg_addr';
+  // Parameter-order quirk, proven on-device 2026-07-12: READS need slave_id
+  // first, and register writes work that way too — but COIL writes are
+  // silently ignored unless coil_addr comes before slave_id (the order the
+  // manufacturer's GWT app uses). Trailing '&' is mandatory everywhere.
+  const query = kind === 'coil'
+    ? `${param}=${addr}&value=${raw}&slave_id=${SLAVE_ID}&`
+    : `slave_id=${SLAVE_ID}&${param}=${addr}&value=${raw}&`;
   let lastErr;
   for (let attempt = 1; attempt <= RETRIES; attempt++) {
     try {
-      // Note: slave_id first, trailing '&' on every param (device quirks).
-      const text = await cgiGet(`slave_id=${SLAVE_ID}&${param}=${addr}&value=${raw}&`);
+      const text = await cgiGet(query);
       if (/time out|ERROR/i.test(text)) throw new Error(text);
       return text;
     } catch (e) { lastErr = e; }
@@ -137,10 +156,16 @@ async function setPoint(key, value) {
   }
 
   // Armed: perform the write, then verify by read-back (layer 4).
+  // The gateway applies coil writes with a ~2 s lag (an immediate read returns
+  // the PRE-write state), so poll the read-back until it matches or ~8 s pass.
   try {
     await sendWrite(w.kind, w.addr, raw);
     let confirmRaw = null;
-    try { confirmRaw = await readPoint(w); } catch { /* verify best-effort */ }
+    for (let attempt = 0; attempt < 4; attempt++) {
+      try { confirmRaw = await readPoint(w); } catch { /* verify best-effort */ }
+      if (confirmRaw === raw) break;
+      await new Promise((r) => setTimeout(r, 2000));
+    }
     const ok = confirmRaw === raw;
     const r = { target: key, addr: w.addr, kind: w.kind, oldRaw, newRaw: raw, confirmRaw, value, mode: 'write', result: ok ? 'ok' : 'failed', message: ok ? `set ${w.name} to ${value}${w.unit}` : `write not confirmed (read back ${confirmRaw})` };
     audit(r);

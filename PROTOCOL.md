@@ -91,23 +91,42 @@ log tags in a same-moment correlation scan; **low** = inferred, needs confirmati
 
 ### Sensors (read)
 
-| Reg | Tag | Meaning | Unit | ×10 | Signed | Conf |
+Labels below are the **official ones from the manufacturer's Measurements
+tab** (user-supplied 2026-07-12; every register re-verified against the tab's
+live values the same day — all matched within sensor drift).
+
+| Reg | Tag | Official label | Unit | ×10 | Signed | Conf |
 |----:|-----|---------|------|:---:|:------:|------|
-| 6  | `T_FRS`      | Fresh / outdoor intake air        | °C | ✓ | ✓ | high |
-| 7  | `T_SPLY_LTO` | Supply air **after** heat recovery| °C | ✓ | ✓ | high |
-| 8  | `T_SPLY`     | Supply air (to rooms)             | °C | ✓ | ✓ | high |
-| 9  | `T_WST`      | Waste / exhaust air               | °C | ✓ | ✓ | high |
-| 10 | `T_EXT`      | Extract air (from rooms)          | °C | ✓ | ✓ | high |
-| 11 | —            | Extract-side temp, mirrors r12    | °C | ✓ | ✓ | low  |
-| 12 | `T_EXT_LTO`  | Extract air after heat recovery   | °C | ✓ | ✓ | high |
-| 13 | `HumEXT`     | Extract air humidity              | %  |   |   | high |
-| 35 | `RH_MEAN`    | Relative humidity (mean)          | %  |   |   | high |
-| 49 | `CASCADE_I`  | Heating(+) / Cooling(−) demand    | %  |   | ✓ | high |
+| 6  | `T_FRS`      | Fresh air temperature             | °C | ✓ | ✓ | high |
+| 7  | `T_SPLY_LTO` | Air temperature after heat recovery | °C | ✓ | ✓ | high |
+| 8  | `T_SPLY`     | Room supply air temperature       | °C | ✓ | ✓ | high |
+| 9  | `T_WST`      | Waste air temperature             | °C | ✓ | ✓ | high |
+| 10 | `T_EXT`      | Room removed air temperature      | °C | ✓ | ✓ | high |
+| 11 | —            | mirrors r12                       | °C | ✓ | ✓ | low  |
+| 12 | `T_EXT_LTO`  | Removed air temperature **before** heat recovery | °C | ✓ | ✓ | high |
+| 13 | `HumEXT`     | Removed air humidity              | %  |   |   | high |
+| 35 | `RH_MEAN`    | 48h removed air humidity mean     | %  |   |   | high |
+| 49 | `CASCADE_I`  | Heating/Heat recovery/Cooling status | % |  | ✓ | high |
 
 Correlation proof (same-moment CSV row vs live registers): `T_FRS 26.7→r6`,
 `T_SPLY_LTO 32.4→r7`, `T_SPLY 21.2→r8`, `T_WST 47.6→r9`, `T_EXT 31.1→r10`,
 `T_EXT_LTO 46.3→r11/r12`, `HumEXT 47→r13`, `RH_MEAN 41→r35`, `CASCADE_I −100→r49`.
-Earlier r7↔r10 swap corrected here.
+Earlier r7↔r10 swap corrected here. (Earlier docs called `T_EXT_LTO` "after
+heat recovery" — the official label says **before**.)
+
+**Official measurement points not yet mapped to registers** (all read 0 on the
+Measurements tab right now — sensors absent or summer bypass — so they can't be
+located by value-scanning; they likely live in the all-zero block r1–5 /
+r14–34 / r36–48. Revisit when any goes nonzero, e.g. heating season for the
+LTO efficiencies):
+
+| Tag | Official label | Current |
+|-----|---------------|--------:|
+| `MEAN_TEMP` | Room temperature mean | 0.0 |
+| `T_OP1` | Room temperature operator panel | 0.0 |
+| `LTO_N_SPLY` | Heat recovery efficiency supply air | 0 |
+| `LTO_N_EXT` | Heat recovery efficiency removed air | 0 |
+| `AI5_RES` | CO2 concentration room sensor (ppm) | 0 |
 
 ### Setpoint / config candidates (verify before writing)
 
@@ -117,21 +136,58 @@ supply-air setpoint** (confirmed: no such string in the compiled app; the only
 
 | Reg | Meaning | Observed | Notes |
 |----:|---------|---------:|-------|
-| **135** | **Room-temperature setpoint** | **14.0 °C** | ×10; read exactly 14.0 when panel setpoint = 14 °C → the user's setpoint. Wired to control layer (`SP_ROOM`). |
+| **135** | **Room-temperature setpoint** | **14.0 °C** | ×10; read exactly 14.0 when panel setpoint = 14 °C → the user's setpoint. Wired to control layer (`SP_ROOM`); **write path verified on-device 2026-07-12** (armed write 14→15 °C, raw 140→150, read-back confirmed). |
 | 132/133 | CO₂ limits? | 2000 | ppm, same config block as r135 |
 | 138/139 | temp limits? | 15.0 / 35.0 °C | min/max in same block |
 | 94  | unknown | 25.0 °C | not the setpoint |
 | 95  | supply reading / alarm limit | 21.0 °C | NOT a supply setpoint (guess retracted) |
-| 52–65 | fan-speed presets (home/away/boost) | 30/50 % | schedule-like |
+| **53** | **Fan speed setpoint (home)** | **44 %** | plain %, NOT ×10: panel set to 44 % → r53 read 44 (moved from the earlier 50), and no register in 1–200 held 440. Wired to control layer (`FAN_HOME`); **write path verified on-device 2026-07-12** (armed write 44→45, read-back confirmed). |
+| 52 | Fan speed setpoint (away) | 30 % | unchanged while r53 moved → the away preset (`FAN_AWAY`) |
+| 54–65 | remaining fan presets (boost?) | — | schedule-like block |
 | 140–168 | timer / schedule program | day/hour/temp | timer-events block |
 
 Earlier r94/r95 setpoint guess was wrong; the setpoint is **r135**, found by
-scanning for the panel value (14 °C → raw 140). Still `verified:false` in the
-control layer until a change-and-diff confirms the write scale/step on-device.
+scanning for the panel value (14 °C → raw 140). Both r135 and r53 are now
+`verified:true` — armed writes with read-back confirmation succeeded on-device
+(2026-07-12).
+
+### Control coils (decompiled from the GWT app, 2026-07-12)
+
+Found by downloading the compiled `*.cache.html` permutations from the gateway
+and tracing the mode-panel handlers (`zNb`/`uNb`): the Present/Away/Away-long
+listbox writes `coil_addr=1` (Away) and `coil_addr=2` (Away long) — **Present =
+both off** — and the panel's buttons write `coil_addr=3` (Overpressure) and
+`coil_addr=10` (Manual boost). Writes are plain
+`get-set.cgi?coil_addr=N&value=0|1&slave_id=S`. Note: the GWT UI refuses mode
+changes while certain alarms are active (it alerts instead of writing), so a
+mode that "won't stick" can be alarm-related rather than read-only.
+
+| Coil | Meaning | Write |
+|-----:|---------|-------|
+| 1  | Away mode | 1 = away, 0 = present — **write-verified both ways 2026-07-12** |
+| 2  | Away long mode | 1 = away long, 0 = present |
+| 3  | Overpressure (fireplace switch) | momentary user function |
+| 10 | Manual boost | 1 = boost on |
+
+Two additional write quirks (both proven on-device 2026-07-12):
+
+1. **Coil writes need `coil_addr` BEFORE `slave_id`** —
+   `coil_addr=N&value=V&slave_id=S&`. With slave_id first (the mandatory order
+   for reads, and fine for register writes) the gateway silently ignores the
+   coil write. This is the order the GWT app uses (`vLb`).
+2. **Coil writes apply with a ~2 s lag** — a read immediately after the write
+   returns the PRE-write state. Read-back verification must poll (control.js
+   retries for up to ~8 s). This produced misleading "write not confirmed"
+   failures with inverted-looking read-backs.
+
+Earlier coil guesses **16/18 were wrong** — they are firmware status flags that
+ignore writes (18 even flips by itself over minutes; read-back verification
+correctly rejected every toggle attempt).
 
 Registers 1–5, 14–34, 36–48 read 0 in the current summer/cooling state (likely
-heating-side sensors/outputs). **Coils reading ON:** 13, 16, 18, 19, 22, 25, 33,
-38, 39 — labels not yet identified (mode/status flags).
+heating-side sensors/outputs). **Status coils reading ON** (away off, no boost):
+13, 16, 18, 19, 22, 25, 33, 38, 39, 44, 48, 49, 52, 53, 55 — firmware
+status/output flags, labels unidentified (coils ≥60 don't exist).
 
 ## Repo tools
 
