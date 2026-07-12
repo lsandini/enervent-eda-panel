@@ -63,6 +63,7 @@ async function fetchLive() {
 }
 
 function renderLive(snap) {
+  lastLive = snap; // shared with the control layer (liveValueFor)
   const h = snap.holding || {};
   const val = (k) => (h[k] && h[k].error == null ? h[k].value : null);
 
@@ -98,12 +99,10 @@ function renderLive(snap) {
   $('modeDemand').textContent = casc == null ? '—' : (casc > 0 ? '+' : '') + fmt(casc, 0) + '%';
   $('modeDemand').style.color = color;
 
-  // Overview KPI cards — deliberately NOT the four air temps or humidity
-  // (those are on the house diagram already). These are the unique numbers:
-  // setpoint, the fan target/actual, and heat-recovery efficiency.
+  // Overview KPI cards — NOT the four air temps/humidity (on the diagram) nor
+  // setpoint/fan-target (now interactive controls above). Just the read-only
+  // extras: actual fan output and heat-recovery efficiency.
   const cards = [
-    { k: 'Setpoint', v: val('SP_ROOM'), u: '°C', c: 'var(--good)', digits: 0 },
-    { k: 'Fan target', v: val('VENT_TGT'), u: '%', c: 'var(--accent)', digits: 0 },
     { k: 'Fan actual', v: val('VENT_ACT'), u: '%', c: 'var(--text)', digits: 0 },
     { k: 'Heat recovery', v: val('LTO_N_SPLY'), u: '%', c: 'var(--warm)', digits: 0 },
   ];
@@ -111,6 +110,11 @@ function renderLive(snap) {
     `<div class="card"><div class="k">${c.k}</div>
       <div class="v" style="color:${c.c}">${fmt(c.v, c.digits ?? 1)}<span class="u"> ${c.u}</span></div></div>`
   ).join('');
+
+  // Interactive setpoint + fan controls on the overview (built once, then only
+  // their "current" line is refreshed so an in-progress adjustment isn't lost).
+  if (!overviewControlsInit) { overviewControlsInit = true; initOverviewControls(); }
+  else updateOverviewControlCurrents();
 
   // Measurements grid (all mapped registers)
   $('measGrid').innerHTML = Object.entries(h).map(([key, p]) => {
@@ -255,10 +259,17 @@ $('resSel').addEventListener('change', loadTrends);
 // ---- Controls (write layer, dry-run by default) ----------------------------
 
 let lastLive = null;
+
+// Cache the writable/armed list (it doesn't change without a server restart).
+let writableCache = null;
+async function getWritable() {
+  if (!writableCache) writableCache = await (await fetch('/api/writable')).json();
+  return writableCache;
+}
+
 async function loadControls() {
   try {
-    const [wRes, sRes] = await Promise.all([fetch('/api/writable'), fetch('/api/live')]);
-    const { writable, armed } = await wRes.json();
+    const [{ writable, armed }, sRes] = await Promise.all([getWritable(), fetch('/api/live')]);
     lastLive = await sRes.json();
 
     const banner = $('armBanner');
@@ -295,11 +306,43 @@ async function loadControls() {
         <div class="cards">${rest.map(renderControl).join('')}</div>
       </section>`;
     }
-    $('controlCards').innerHTML = html;
-    writable.forEach((w) => wireControl(w));
+    const container = $('controlCards');
+    container.innerHTML = html;
+    writable.forEach((w) => wireControl(w, container));
   } catch (e) {
     $('controlCards').innerHTML = '<p class="hint">Failed to load control layer.</p>';
   }
+}
+
+// ---- Overview quick controls (setpoint + fan, duplicated from Controls) -----
+
+const OVERVIEW_CONTROL_KEYS = ['SP_ROOM', 'VENT_TGT'];
+const OVERVIEW_CONTROL_NAMES = { SP_ROOM: 'Room temperature', VENT_TGT: 'Fan speed' };
+let overviewControlsInit = false;
+
+async function initOverviewControls() {
+  const { writable } = await getWritable();
+  const items = OVERVIEW_CONTROL_KEYS
+    .map((k) => writable.find((w) => w.key === k))
+    .filter(Boolean)
+    .map((w) => ({ ...w, name: OVERVIEW_CONTROL_NAMES[w.key] || w.name }));
+  const container = $('overviewControls');
+  container.innerHTML = items.map(renderControl).join('');
+  items.forEach((w) => wireControl(w, container));
+}
+
+// Refresh only the "current …" line of the overview controls, so the live
+// poll doesn't wipe a target the user is adjusting.
+function updateOverviewControlCurrents() {
+  if (!overviewControlsInit) return;
+  const writable = writableCache?.writable || [];
+  $('overviewControls').querySelectorAll('.ctrl-card').forEach((card) => {
+    const w = writable.find((x) => x.key === card.dataset.key);
+    if (!w) return;
+    const cur = liveValueFor(w);
+    const el = card.querySelector('[data-cur]');
+    if (el) el.textContent = cur == null ? 'current —' : `current ${cur}${w.unit}`;
+  });
 }
 
 function liveValueFor(w) {
@@ -350,8 +393,10 @@ function setSwitchVisual(card, on) {
   if (st) st.textContent = on ? 'ON' : 'OFF';
 }
 
-function wireControl(w) {
-  const card = document.querySelector(`.ctrl-card[data-key="${w.key}"]`);
+function wireControl(w, root = document) {
+  // Scoped to `root` because the same control (same data-key) can appear in
+  // more than one place (e.g. setpoint/fan on both Overview and Controls).
+  const card = root.querySelector(`.ctrl-card[data-key="${w.key}"]`);
   if (!card) return;
   const resEl = card.querySelector('[data-result]');
   const post = async (value) => {

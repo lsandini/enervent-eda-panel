@@ -87,6 +87,11 @@ main { padding: clamp(14px, 3vw, 26px); max-width: 1360px; margin: 0 auto; }
 .overview-side { display: flex; flex-direction: column; gap: 14px; }
 @media (max-width: 860px) { .overview-grid { grid-template-columns: 1fr; } }
 
+/* interactive setpoint + fan controls on the overview */
+.overview-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.overview-controls .ctrl-cur { font-size: 14px; color: var(--muted); font-weight: 600; }
+@media (max-width: 380px) { .overview-controls { grid-template-columns: 1fr; } }
+
 /* ---- mode banner ---- */
 .mode-banner {
   display: flex; align-items: center; gap: 14px;
