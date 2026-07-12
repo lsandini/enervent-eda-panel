@@ -86,24 +86,42 @@ Any client that ignores these will fail:
 
 ## Holding register map (slave 1)
 
-Confidence: **high** = cross-checked against both the CSV logs and the panel's
-Overview screen; **med/low** = inferred, needs confirmation.
+Confidence: **high** = confirmed by an exact value match against the named CSV
+log tags in a same-moment correlation scan; **low** = inferred, needs confirmation.
+
+### Sensors (read)
 
 | Reg | Tag | Meaning | Unit | ×10 | Signed | Conf |
 |----:|-----|---------|------|:---:|:------:|------|
-| 6  | `T_FRS`     | Fresh / outdoor intake air      | °C | ✓ | ✓ | high |
-| 7  | `T_EXT`     | Extract air (from rooms)        | °C | ✓ | ✓ | high |
-| 8  | `T_SPLY`    | Supply air (to rooms)           | °C | ✓ | ✓ | high |
-| 9  | `T_WST`     | Waste / exhaust air             | °C | ✓ | ✓ | high |
-| 10 | —           | temperature (unconfirmed)       | °C | ✓ | ✓ | low  |
-| 11 | —           | temperature (unconfirmed)       | °C | ✓ | ✓ | low  |
-| 12 | `T_EXT_LTO` | Extract air after heat recovery | °C | ✓ | ✓ | med  |
-| 13 | —           | temperature (unconfirmed)       | °C | ✓ | ✓ | low  |
-| 35 | `RH_MEAN`   | Relative humidity (mean)        | %  |   |   | med  |
-| 49 | `CASCADE_I` | Heating(+) / Cooling(−) demand  | %  |   | ✓ | high |
+| 6  | `T_FRS`      | Fresh / outdoor intake air        | °C | ✓ | ✓ | high |
+| 7  | `T_SPLY_LTO` | Supply air **after** heat recovery| °C | ✓ | ✓ | high |
+| 8  | `T_SPLY`     | Supply air (to rooms)             | °C | ✓ | ✓ | high |
+| 9  | `T_WST`      | Waste / exhaust air               | °C | ✓ | ✓ | high |
+| 10 | `T_EXT`      | Extract air (from rooms)          | °C | ✓ | ✓ | high |
+| 11 | —            | Extract-side temp, mirrors r12    | °C | ✓ | ✓ | low  |
+| 12 | `T_EXT_LTO`  | Extract air after heat recovery   | °C | ✓ | ✓ | high |
+| 13 | `HumEXT`     | Extract air humidity              | %  |   |   | high |
+| 35 | `RH_MEAN`    | Relative humidity (mean)          | %  |   |   | high |
+| 49 | `CASCADE_I`  | Heating(+) / Cooling(−) demand    | %  |   | ✓ | high |
 
-Coils 13 and 16 read ON — meaning not yet identified. Registers 1–5, 14–34,
-36–48, 50 mostly read 0 in current (summer/cooling) state.
+Correlation proof (same-moment CSV row vs live registers): `T_FRS 26.7→r6`,
+`T_SPLY_LTO 32.4→r7`, `T_SPLY 21.2→r8`, `T_WST 47.6→r9`, `T_EXT 31.1→r10`,
+`T_EXT_LTO 46.3→r11/r12`, `HumEXT 47→r13`, `RH_MEAN 41→r35`, `CASCADE_I −100→r49`.
+Earlier r7↔r10 swap corrected here.
+
+### Setpoint / config candidates (verify before writing)
+
+| Reg | Guess | Observed | Notes |
+|----:|-------|---------:|-------|
+| 94  | Room/temp setpoint | 25.0 °C | stable |
+| 95  | Supply-air setpoint | 21.0 °C | tracks live supply (21.2) — likely control target |
+| 50  | control signal / fan | 76 | |
+| 52–65 | fan-speed presets (home/away/boost) | 30/50 % clusters | schedule-like |
+| 94–120 | limits, fan curve, alarm thresholds | 100 / 250 / 1000 | need per-tab correlation |
+
+Registers 1–5, 14–34, 36–48 read 0 in the current summer/cooling state (likely
+heating-side sensors/outputs). **Coils reading ON:** 13, 16, 18, 19, 22, 25, 33,
+38, 39 — labels not yet identified (mode/status flags).
 
 ## Repo tools
 

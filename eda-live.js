@@ -58,16 +58,21 @@ const RETRIES = 4; // Modbus link occasionally times out; retry.
 // against both the CSV logs and the manufacturer's Overview screen.
 
 const HOLDING = [
-  { addr: 6,  key: 'T_FRS',      name: 'Fresh air (outdoor intake)',   unit: '°C', scale: 10, signed: true,  conf: 'high' },
-  { addr: 7,  key: 'T_EXT',      name: 'Extract air (from rooms)',     unit: '°C', scale: 10, signed: true,  conf: 'high' },
-  { addr: 8,  key: 'T_SPLY',     name: 'Supply air (to rooms)',        unit: '°C', scale: 10, signed: true,  conf: 'high' },
-  { addr: 9,  key: 'T_WST',      name: 'Waste air (exhaust out)',      unit: '°C', scale: 10, signed: true,  conf: 'high' },
-  { addr: 10, key: 'REG10',      name: 'Temp (unconfirmed)',           unit: '°C', scale: 10, signed: true,  conf: 'low'  },
-  { addr: 11, key: 'REG11',      name: 'Temp (unconfirmed)',           unit: '°C', scale: 10, signed: true,  conf: 'low'  },
-  { addr: 12, key: 'T_EXT_LTO',  name: 'Extract air after heat rec.',  unit: '°C', scale: 10, signed: true,  conf: 'med'  },
-  { addr: 13, key: 'REG13',      name: 'Temp (unconfirmed)',           unit: '°C', scale: 10, signed: true,  conf: 'low'  },
-  { addr: 35, key: 'RH_MEAN',    name: 'Relative humidity (mean)',     unit: '%',  scale: 1,  signed: false, conf: 'med'  },
-  { addr: 49, key: 'CASCADE_I',  name: 'Heating(+)/Cooling(-) demand', unit: '%',  scale: 1,  signed: true,  conf: 'high' },
+  // Confirmed sensors — each cross-checked by exact value match against the
+  // named CSV log tags (see scripts/correlate output in PROTOCOL.md).
+  { addr: 6,  key: 'T_FRS',      name: 'Fresh air (outdoor intake)',      unit: '°C', scale: 10, signed: true,  conf: 'high' },
+  { addr: 7,  key: 'T_SPLY_LTO', name: 'Supply air after heat recovery',  unit: '°C', scale: 10, signed: true,  conf: 'high' },
+  { addr: 8,  key: 'T_SPLY',     name: 'Supply air (to rooms)',           unit: '°C', scale: 10, signed: true,  conf: 'high' },
+  { addr: 9,  key: 'T_WST',      name: 'Waste air (exhaust out)',         unit: '°C', scale: 10, signed: true,  conf: 'high' },
+  { addr: 10, key: 'T_EXT',      name: 'Extract air (from rooms)',        unit: '°C', scale: 10, signed: true,  conf: 'high' },
+  { addr: 11, key: 'T_EXT_LTO2', name: 'Extract-side temp (mirrors r12)', unit: '°C', scale: 10, signed: true,  conf: 'low'  },
+  { addr: 12, key: 'T_EXT_LTO',  name: 'Extract air after heat recovery', unit: '°C', scale: 10, signed: true,  conf: 'high' },
+  { addr: 13, key: 'HumEXT',     name: 'Extract air humidity',            unit: '%',  scale: 1,  signed: false, conf: 'high' },
+  { addr: 35, key: 'RH_MEAN',    name: 'Relative humidity (mean)',        unit: '%',  scale: 1,  signed: false, conf: 'high' },
+  { addr: 49, key: 'CASCADE_I',  name: 'Heating(+)/Cooling(-) demand',    unit: '%',  scale: 1,  signed: true,  conf: 'high' },
+  // Setpoint candidates (writable targets — verify before use in control layer)
+  { addr: 94, key: 'SP_ROOM',    name: 'Setpoint? (~25 °C)',              unit: '°C', scale: 10, signed: true,  conf: 'low'  },
+  { addr: 95, key: 'SP_SPLY',    name: 'Supply setpoint? (~21 °C)',       unit: '°C', scale: 10, signed: true,  conf: 'low'  },
 ];
 
 const COILS = [
