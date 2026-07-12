@@ -45,13 +45,12 @@ const AUDIT_LOG = path.join(__dirname, 'control-audit.log');
 // write 14->15 °C (raw 140->150) succeeded with read-back confirmation.
 const WRITABLE = [
   { key: 'SP_ROOM',  addr: 135, kind: 'reg', name: 'Room-temperature setpoint', unit: '°C', scale: 10, min: 10, max: 30, step: 1, verified: true },
-  // Fan speed is stored as plain percent, NOT ×10: panel set to 44% -> reg 53
-  // read exactly 44, and a 1..200 scan found no register holding 440. Reg 52
-  // stayed at the 30% away preset. FAN_HOME write path proven on-device
-  // 2026-07-12: armed write 44->45 succeeded with read-back confirmation.
-  // FAN_AWAY shares the block/scale but hasn't been write-tested itself.
-  { key: 'FAN_HOME', addr: 53, kind: 'reg',  name: 'Fan speed (home)',    unit: '%',  scale: 1,  min: 0,  max: 100, step: 1, verified: true },
-  { key: 'FAN_AWAY', addr: 52, kind: 'reg',  name: 'Fan speed (away)',    unit: '%',  scale: 1,  min: 0,  max: 100, step: 1, verified: false },
+  // Ventilation level target (reg 53) — plain percent. This is the fan-% the
+  // panel sets; write proven on-device 2026-07-12 (44->45). Addresses corrected
+  // against jalle19/eda-modbus-bridge: reg 53 = target (was mislabeled "home"),
+  // reg 52 is unrelated, away fan level is reg 100 (min 20). See REGISTERS.md.
+  { key: 'VENT_TGT', addr: 53,  kind: 'reg',  name: 'Ventilation level (target)', unit: '%', scale: 1, min: 0,  max: 100, step: 1, verified: true },
+  { key: 'FAN_AWAY', addr: 100, kind: 'reg',  name: 'Away ventilation level',     unit: '%', scale: 1, min: 20, max: 100, step: 1, verified: false },
   // Coil addresses decompiled from the gateway's GWT app (mode-panel handlers):
   // the mode listbox writes coil 1 (Away) / coil 2 (Away long) — Present = both
   // off; the buttons write coil 3 (Overpressure) and coil 10 (Manual boost).
@@ -62,6 +61,15 @@ const WRITABLE = [
   { key: 'AWAY_LONG', addr: 2,  kind: 'coil', name: 'Away long mode', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: true },
   { key: 'OVERPRESSURE', addr: 3, kind: 'coil', name: 'Overpressure', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: true },
   { key: 'BOOST',     addr: 10, kind: 'coil', name: 'Manual boost',   unit: '', scale: 1, min: 0, max: 1, step: 1, verified: true },
+  // Function-enable settings (coils), addresses from jalle19/eda-modbus-bridge,
+  // confirmed by reading consistent live state (coolingAllowed=1 & unit cooling,
+  // heatingAllowed=0 in summer). These are the global heating/cooling on-off
+  // toggles the wall-panel service menu exposes. Write path unproven here — kept
+  // verified:false until a deliberate on-device toggle-and-restore confirms each.
+  { key: 'COOLING_ALLOWED', addr: 52, kind: 'coil', name: 'Cooling allowed', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false },
+  { key: 'HEATING_ALLOWED', addr: 54, kind: 'coil', name: 'Heating allowed', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false },
+  { key: 'DEFROST_ALLOWED', addr: 55, kind: 'coil', name: 'Defrosting allowed', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false },
+  { key: 'SUMMER_NIGHT_COOL', addr: 12, kind: 'coil', name: 'Summer-night cooling allowed', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false },
 ];
 
 const byKey = (key) => WRITABLE.find((w) => w.key === key);

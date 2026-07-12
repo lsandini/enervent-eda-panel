@@ -68,27 +68,35 @@ const HOLDING = [
   { addr: 13, key: 'HumEXT',     name: 'Removed air humidity',            unit: '%',  scale: 1,  signed: false, conf: 'high' },
   { addr: 35, key: 'RH_MEAN',    name: '48h removed air humidity mean',   unit: '%',  scale: 1,  signed: false, conf: 'high' },
   { addr: 49, key: 'CASCADE_I',  name: 'Heating/Heat recovery/Cooling status', unit: '%', scale: 1, signed: true, conf: 'high' },
-  // Room-temperature setpoint — the value the user sets on the panel. Matched
-  // to reg 135 because it read exactly 14.0 (×10) when the panel setpoint was
-  // 14 °C, and sits in the config block (r132/133=CO2 limits, r138/139=temp
-  // limits). Confirm by change-and-diff before marking verified.
-  { addr: 135, key: 'SP_ROOM', name: 'Room-temperature setpoint', unit: '°C', scale: 10, signed: true, conf: 'med' },
-  // Fan-speed setpoints — plain percent, NOT ×10. Confirmed by change-and-diff:
-  // panel set to 44% -> reg 53 read 44 (reg 52 stayed at the 30% away preset),
-  // and no register in 1..200 held 440.
-  { addr: 53, key: 'FAN_HOME', name: 'Fan speed setpoint (home)', unit: '%', scale: 1, signed: false, conf: 'high' },
-  { addr: 52, key: 'FAN_AWAY', name: 'Fan speed setpoint (away)', unit: '%', scale: 1, signed: false, conf: 'med' },
+  // Heat-recovery efficiency (0 in summer bypass; ~77 % in heating season).
+  { addr: 29, key: 'LTO_N_SPLY', name: 'Heat-recovery efficiency (supply)', unit: '%', scale: 1, signed: false, conf: 'high' },
+  { addr: 30, key: 'LTO_N_EXT',  name: 'Heat-recovery efficiency (exhaust)', unit: '%', scale: 1, signed: false, conf: 'high' },
+  // Temperature control state — clean enum (0 none, 1 cooling, 2 heat-recovery,
+  // 4 heating). Preferred over deriving mode from the cascade sign.
+  { addr: 45, key: 'CTRL_STATE', name: 'Temperature control state', unit: '', scale: 1, signed: false, conf: 'high' },
+  // Room-temperature setpoint (the value the user sets on the panel).
+  { addr: 135, key: 'SP_ROOM', name: 'Room-temperature setpoint', unit: '°C', scale: 10, signed: true, conf: 'high' },
+  // Ventilation level: reg 50 = actual fan output, reg 53 = target (what the
+  // panel's fan-% control sets — write-verified). See REGISTERS.md; addresses
+  // sourced from jalle19/eda-modbus-bridge and confirmed on-device.
+  { addr: 50, key: 'VENT_ACT',  name: 'Ventilation level (actual)', unit: '%', scale: 1, signed: false, conf: 'high' },
+  { addr: 53, key: 'VENT_TGT',  name: 'Ventilation level (target)', unit: '%', scale: 1, signed: false, conf: 'high' },
+  { addr: 100, key: 'FAN_AWAY', name: 'Away ventilation level', unit: '%', scale: 1, signed: false, conf: 'high' },
 ];
 
 const COILS = [
-  // Real user-control coils, decompiled from the gateway's GWT app: the mode
-  // listbox writes coil 1 (Away) / coil 2 (Away long) — Present = both off —
-  // and the buttons write coil 3 (Overpressure) / coil 10 (Manual boost).
-  // Coils 13/16/18/etc. that read ON are firmware status flags, not controls.
+  // Operating-mode coils (mutually exclusive; Present = all off) and the
+  // function-enable settings. Addresses confirmed against jalle19/eda-modbus-
+  // bridge and live state. (Coils like 16/18/19/52/55 that read ON are real
+  // settings — fan type, away/global heating-cooling allowed — NOT status junk.)
   { addr: 1,  key: 'AWAY',         name: 'Away mode',      conf: 'high' },
   { addr: 2,  key: 'AWAY_LONG',    name: 'Away long mode', conf: 'high' },
   { addr: 3,  key: 'OVERPRESSURE', name: 'Overpressure',   conf: 'high' },
   { addr: 10, key: 'BOOST',        name: 'Manual boost',   conf: 'high' },
+  { addr: 52, key: 'COOLING_ALLOWED', name: 'Cooling allowed', conf: 'high' },
+  { addr: 54, key: 'HEATING_ALLOWED', name: 'Heating allowed', conf: 'high' },
+  { addr: 55, key: 'DEFROST_ALLOWED', name: 'Defrosting allowed', conf: 'high' },
+  { addr: 12, key: 'SUMMER_NIGHT_COOL', name: 'Summer-night cooling allowed', conf: 'high' },
 ];
 
 // ---- Low-level transport ---------------------------------------------------

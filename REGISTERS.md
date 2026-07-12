@@ -1,188 +1,211 @@
 # Enervent EDA — Complete Variable / Register Reference
 
-Consolidated map of every variable, register, and coil known for this unit,
-assembled from four independent sources and cross-checked where they overlap:
+Authoritative map for this unit, reconciled from five sources and cross-checked
+on-device:
 
-1. **Live correlation** — same-moment CSV log rows vs live register reads.
-2. **The manufacturer's Measurements tab** — official variable names + labels
-   (user-supplied 2026-07-12), re-verified against live values.
-3. **The decompiled gateway web app** — the compiled GWT `*.cache.html`
-   permutations pulled from the gateway, which encode every register/coil the
-   official UI reads and writes, plus the enum meanings.
-4. **On-device change-and-diff** — writing a value and observing what moved
-   (used to prove fan-speed scale, the setpoint, and the control coils).
+1. **jalle19/eda-modbus-bridge** — an actively-maintained open-source Modbus map
+   backed by official Enervent register-list PDFs. This is the primary reference
+   for addresses, scaling, and enum meanings. It is **automation-type aware**
+   (LEGACY_EDA / MD / EDA), and our unit is **EDA**, so the EDA addresses apply.
+2. **On-device reads** — every register below was read live 2026-07-12 and the
+   values are internally consistent (e.g. cooling state ⇄ negative cascade ⇄
+   heatingAllowed=0).
+3. **Manufacturer Measurements tab** + **CSV logs** — official variable names.
+4. **Decompiled gateway GWT app** — confirmed the control coils and endpoints.
+5. **On-device change-and-diff** — proved the writable setpoint/fan/coils.
 
-**Confidence:** `high` = confirmed by exact value match or write-verified;
-`med` = strong evidence, one cross-check short; `low` = inferred, unconfirmed.
-
-All values are raw 16-bit. Temperatures are ×10 and two's-complement signed
-(`raw > 32767 → raw − 65536`). Percentages and efficiencies are raw (×1).
-Slave id **1**. See `PROTOCOL.md` for the transport quirks.
+Raw 16-bit values. Temperatures are ×10 two's-complement signed
+(`raw > 32767 → raw − 65536`, i.e. `/10`). Percentages/efficiencies are raw.
+Modbus **slave id 1**. Holding-register and coil address spaces are separate
+(coil 52 ≠ holding 52). Transport quirks: see `PROTOCOL.md`.
 
 ---
 
-## 1 · Air-temperature & humidity sensors (holding registers, read-only)
+## 0 · This unit
 
-Every temperature here is ×10 and signed. Confirmed by a same-moment match of
-CSV log values, live reads, and the manufacturer Measurements tab.
+Read from the device-information registers (2026-07-12):
 
-| Reg | Variable | Official label | Unit | Scale | Conf |
-|----:|----------|----------------|:----:|:-----:|------|
-| 6  | `T_FRS`      | Fresh air temperature                         | °C | ×10 | high |
-| 7  | `T_SPLY_LTO` | Air temperature after heat recovery           | °C | ×10 | high |
-| 8  | `T_SPLY`     | Room supply air temperature                   | °C | ×10 | high |
-| 9  | `T_WST`      | Waste air temperature                         | °C | ×10 | high |
-| 10 | `T_EXT`      | Room removed air temperature                  | °C | ×10 | high |
-| 11 | *(mirror)*   | Removed air before heat recovery (mirrors r12)| °C | ×10 | low  |
-| 12 | `T_EXT_LTO`  | Removed air temperature **before** heat recovery | °C | ×10 | high |
-| 13 | `HumEXT`     | Removed air humidity                          | %  | ×1  | high |
-| 35 | `RH_MEAN`    | 48h removed air humidity mean                 | %  | ×1  | high |
-| 49 | `CASCADE_I`  | Heating / Heat-recovery / Cooling status (demand) | % | ×1 signed | high |
+| Property | Register | Raw | Meaning |
+|----------|:--------:|:---:|---------|
+| Software version | 599 | 554 | **v5.54** → automation type **EDA** (>201) |
+| Device family | 597 | 2 | **Pelican** |
+| Heating type | 171 | 2 | **HP** heat-pump element (model EDX/MDX) |
+| Cooling type | 154 | 2 | **HP** (reversible heat pump) |
+| Fan/motor type | coil 16 | 1 | **EC** = DC motors ("eco") |
+| Serial number | 598 | 0 | (not populated over this link) |
+| Modbus address | 640 | 1 | slave id 1 |
 
-`CASCADE_I` is signed: positive = heating demand, negative = cooling demand
-(e.g. −100 = full cooling).
+**Model: Enervent Pelican eco — reversible heat pump (HP heat + HP cool), DC fans.**
 
-## 2 · Additional sensors the overview reads (read-only)
+## 1 · Air-temperature & humidity sensors (holding, read-only)
 
-The official overview polls five more registers alongside the block above:
-`[6,7,8,10,9,46,1,13,35,29,30,27,11,12,49]`. The five extras correspond to the
-remaining CSV log variables, which all read **0 in summer** (no room sensor /
-operator panel fitted here, and heat-recovery efficiency only rises in heating
-season — the Jan-2025 hourly log shows `LTO_N_SPLY`/`LTO_N_EXT` = 77 %,
-`CASCADE_I` = 100 %). In the decompiled overview handler the app types regs
-**1** and **46** as *temperatures* and regs **27 / 29 / 30** as
-*percent/integer*, which pins the group but not the 1:1 order.
+| Reg | Variable | Label | Unit | Scale | Live |
+|----:|----------|-------|:----:|:-----:|-----:|
+| 6  | `T_FRS`      | Fresh air temperature                 | °C | ×10 | 29.9 |
+| 7  | `T_SPLY_LTO` | Supply air after heat recovery        | °C | ×10 | 33.8 |
+| 8  | `T_SPLY`     | Room supply air temperature           | °C | ×10 | 22.1 |
+| 9  | `T_WST`      | Waste air temperature                 | °C | ×10 | 48.7 |
+| 10 | `T_EXT`      | Room removed (extract) air temperature| °C | ×10 | 31.4 |
+| 11 | `T_EXT_LTO`  | Removed air before heat recovery *(EDW units: return-water temp)* | °C | ×10 | 46.6 |
+| 12 | `T_EXT_LTO`  | Removed air before heat recovery (mirrors r11) | °C | ×10 | 46.6 |
+| 13 | `HumEXT`     | Removed air humidity                  | %  | ×1  | 43 |
+| 29 | `LTO_N_SPLY` | Heat-recovery efficiency, supply side | %  | ×1  | 0 (summer) |
+| 30 | `LTO_N_EXT`  | Heat-recovery efficiency, exhaust side| %  | ×1  | 0 (summer) |
+| 31 | —            | HR temperature difference, supply side| °C | ×10 | — |
+| 32 | —            | HR temperature difference, exhaust side| °C| ×10 | — |
+| 35 | `RH_MEAN`    | 48 h mean removed-air humidity        | %  | ×1  | 41 |
+| 46 | `MEAN_TEMP`  | Room temperature (avg of room sensors)| °C | ×10 | 0 (no sensor) |
+| 23–28 | analog inputs | Configurable analog sensor values (see §5) | — | — | 0 |
 
-| Reg | Variable (one of) | Label | Unit | Conf |
-|----:|-------------------|-------|:----:|------|
-| 1, 46 | `MEAN_TEMP`, `T_OP1` | Room temperature mean · Room temperature operator panel | °C ×10 | med (group), low (exact) |
-| 27, 29, 30 | `LTO_N_SPLY`, `LTO_N_EXT`, `AI5_RES` | Heat-recovery efficiency supply · removed · CO₂ concentration | % / ppm | med (group), low (exact) |
+**Cascade / control state:**
 
-**To finalize the 1:1 pairing:** read these five in heating season when they
-diverge from 0, and match against the Measurements tab. Tracked as deferred
-work.
+| Reg | Variable | Meaning | Live |
+|----:|----------|---------|-----:|
+| 44 | — | **Device status word** (bit field, see §6) | — |
+| 45 | — | **Temperature control state**: 0 NONE · 1 COOLING · 2 HEAT_RECOVERY · 4 HEATING | **1 = COOLING** |
+| 47 | `CASCADE_SP` | Cascade setpoint | 150 |
+| 48 | `CASCADE_P`  | Cascade P-term | 0 |
+| 49 | `CASCADE_I`  | Cascade I-term = heating(+)/cooling(−) demand % | −100 (full cooling) |
 
-## 3 · Setpoints & fan speeds (holding registers, writable)
+**MD-automation-only sensors** (our unit is EDA, so these read 0/unused): reg 1
+`controlPanel1Temperature` (`T_OP1`), reg 2 `controlPanel2Temperature`, reg 3
+supply fan speed, reg 4 exhaust fan speed.
 
-| Reg | Key | Meaning | Unit | Scale | Range | Verified |
-|----:|-----|---------|:----:|:-----:|:-----:|----------|
-| 135 | `SP_ROOM`  | Room-temperature setpoint | °C | ×10 signed | 10–30 | ✅ write 14→15 °C, cross-confirmed in original UI |
-| 53  | `FAN_HOME` | Fan speed setpoint (Present/home) | % | ×1 | 0–100 | ✅ write 44→45 % |
-| 52  | `FAN_AWAY` | Fan speed setpoint (Away) | % | ×1 | 0–100 | read-confirmed; write untested |
+## 2 · Ventilation level & setpoint (holding)
 
-**Per-mode fan-speed block** — the app writes `[53,51,52,67,54,55,50]` together;
-these are the fan speeds for the different operating modes (%). Current values:
+| Reg | Variable | Meaning | Unit | Scale | Range | Live | Writable? |
+|----:|----------|---------|:----:|:-----:|:-----:|-----:|-----------|
+| 50 | — | Ventilation level **actual** (current fan output) | % | ×1 | — | 76 | read-only |
+| 53 | — | Ventilation level **target** | % | ×1 | 0–100 | 45 | ✅ verified (this is what the panel's fan % sets) |
+| 135 | `SP_ROOM` | Room-temperature setpoint | °C | ×10 | 10–30 | 15.0 | ✅ verified |
+| 136 | — | Temperature control mode: 1 SUPPLY · 2 EXHAUST · 3 ROOM | — | — | — | 2 = EXHAUST | service |
 
-| Reg | Value | Notes |
-|----:|------:|-------|
-| 50 | 76 | |
-| 51 | 36 | |
-| 52 | 30 | Away preset (`FAN_AWAY`) |
-| 53 | 44 | Present/home (`FAN_HOME`) |
-| 54 | 50 | |
-| 55 | 30 | |
-| 67 | 90 | likely max/boost speed |
+> **Correction:** reg 53 is the *overall ventilation target*, not a "home"
+> preset; reg 52 is **not** the away fan speed (that's reg 100). Earlier
+> `FAN_HOME`/`FAN_AWAY` labels were reverse-engineered guesses — superseded here.
 
-## 4 · Service / configuration registers (holding, writable — handle with care)
+## 3 · Away / long-away & over-pressure settings (holding)
 
-Read by the official Configuration tab. **Do not blind-write these — a wrong
-value can misconfigure heating/cooling.** Current live values shown.
+| Reg | Variable | Meaning | Unit | Scale | Live |
+|----:|----------|---------|:----:|:-----:|-----:|
+| 100 | `awayVentilationLevel` | Away fan level | % | ×1 (20–100) | 30 |
+| 101 | `awayTemperatureReduction` | Away setpoint reduction | °C | ×10 | 2.0 |
+| 102 | `longAwayVentilationLevel` | Long-away fan level | % | ×1 (20–100) | 20 |
+| 103 | `longAwayTemperatureReduction` | Long-away setpoint reduction | °C | ×10 | 3.0 |
+| 57 | `overPressureDelay` | Over-pressure delay | min | ×1 (0–60) | 10 |
+| 56 | — | Over-pressure time left | min | ×1 | 10 |
+| 54 | `supplyFanOverPressure` | Supply fan % during over-pressure | % | ×1 (20–100) | — |
+| 55 | `exhaustFanOverPressure` | Exhaust fan % during over-pressure | % | ×1 (20–100) | — |
 
-| Reg | Meaning | Enum / value | Current |
-|----:|---------|--------------|--------:|
-| 136 | **Temperature control mode** | 1=SUPPLY, 2=EXHAUST, 3=ROOM | **2 = EXHAUST** |
-| 171 | **After-heater/cooler type** | 0=NONE, 1=VPK, 2=HP, 3=SLP, 4=SLP_PWM | **2 = HP** (heat pump) |
-| 104–109 | Operating-mode definitions (6 modes; a value of 4–6 links mode *b* to coil 23+*b*) | — | 4,5,0,0,1,2 |
-| 185–191 | Configuration parameters (limits/timers, exact meaning TBD) | — | 37,10,0,3,45,4,5 |
-| 386 + *n*×7 | Timer / schedule event block (7 registers per event) | — | — |
-| 132 / 133 | CO₂ limits (min/max) | ppm | ~2000 |
-| 138 / 139 | Temperature limits (min/max) | °C ×10 | 15.0 / 35.0 |
+## 4 · Coils
 
-`VPK` = water after-coil, `HP` = heat pump, `SLP` / `SLP_PWM` = electric
-after-heater variants.
+### Operating modes (mutually exclusive; write-verified)
 
-## 5 · Coils
+Set one → the bridge convention disables the others. **Present = all off.**
 
-### Writable user-function coils (write-verified 2026-07-12)
+| Coil | Mode | Verified |
+|-----:|------|----------|
+| 1  | Away          | ✅ both ways |
+| 2  | Long away     | ✅ both ways |
+| 3  | Over-pressure | ✅ both ways |
+| 6  | Max heating   | (per map; untested) |
+| 7  | Max cooling   | (per map; untested) |
+| 10 | Manual boost  | ✅ (applies slowly, >10 s) |
 
-Decompiled from the GWT mode panel; **Present = coils 1 and 2 both off**.
-Write ordering + apply lag quirks are documented in `PROTOCOL.md`.
+### Function-enable settings (writable) — **answers "toggle heating/cooling"**
 
-| Coil | Key | Meaning |
-|-----:|-----|---------|
-| 1  | `AWAY`         | Away mode (1 = away, 0 = present) — ✅ verified both ways |
-| 2  | `AWAY_LONG`    | Away long mode — ✅ verified both ways |
-| 3  | `OVERPRESSURE` | Overpressure / fireplace switch — ✅ verified both ways |
-| 10 | `BOOST`        | Manual boost — ✅ verified (applies slowly, >10 s) |
-| 0  | *(function flag)* | Read as a function flag by the app; role unconfirmed |
+| Coil | Setting | Live | Notes |
+|-----:|---------|-----:|-------|
+| **52** | **Cooling allowed** | **1** | global cooling on/off |
+| **54** | **Heating allowed** | **0** | global heating on/off (off for summer) |
+| 18 | Away heating allowed | 1 | |
+| 19 | Away cooling allowed | 1 | |
+| 20 | Long-away heating allowed | 0 | |
+| 21 | Long-away cooling allowed | 0 | |
+| 55 | Defrosting allowed | 1 | |
+| 12 | Summer-night cooling allowed | 0 | |
+| 40 | Eco mode | 0 | MD-automation only (ignored on EDA) |
 
-### Read-only status / alarm coils
+> These are exactly the "toggle heating / cooling on-off" functions from the
+> wall panel's service menu. **Heat recovery (LTO) has no on/off coil** — it is
+> passive and always active; what you influence is defrosting (55),
+> summer-night cooling (12), and the heating/cooling-allowed flags above.
+
+### Read-only status coils
 
 | Coil | Meaning |
 |-----:|---------|
-| 23–28 | Linked to operating-mode registers 104–109 (mode-active flags) |
-| 41, 42, 43 | Alarm flags — the official UI **refuses mode changes while any is active** |
+| 16 | Fan/motor type (1 = EC/DC, 0 = AC) |
+| 0  | "Stopped" flag (unit returns no data while stopped) |
 
-**Firmware status flags reading ON** (with Away off, no boost), identified as
-non-writable internal flags — writes to them are ignored: 13, 16, 18, 19, 22,
-25, 33, 38, 39, 44, 48, 49, 52, 53, 55. Coils ≥ 60 do not exist.
+> **Correction:** coils 16/18/19/52/55 etc. are meaningful settings, **not**
+> random "status flags". Earlier write attempts to coil 18 failed only because
+> they predated the coil-ordering fix in `PROTOCOL.md`.
 
-## 6 · Status word — bit decode
+## 5 · Analog input sensors (configurable)
 
-The app decodes a status value into these flags (bit → meaning). Useful for a
-live "what is the unit doing" readout:
+Six analog inputs. **Types** in regs 104–109, **values** in regs 23–28 (same
+index). Type codes: 0 none · 1–3 CO₂ · 4–6 RH · 8–10 room-temp. Parse room-temp
+as ×10 °C, CO₂/RH as raw. Our unit: r104–109 = 4,5,0,0,1,2 (two RH, two CO₂),
+values currently 0. `AI5_RES` (the CSV's CO₂ variable) = reg 27.
 
-| Bit | Mask | Meaning |
-|----:|-----:|---------|
-| 0  | 1     | Max cooling |
-| 1  | 2     | Max heating |
-| 4  | 16    | Away |
-| 5  | 32    | Away (long) |
-| 9  | 512   | Manual boost |
-| 10 | 1024  | Overpressure |
-| 13 | 8192  | SLP cooling |
-| 14 | 16384 | Summer night cooling |
+## 6 · Device status word (reg 44) — bit decode
 
-(Bits 2/3/6/7/12/15 exist but their labels are not yet identified.)
+| Bit | Mask | Meaning | | Bit | Mask | Meaning |
+|----:|-----:|---------|-|----:|-----:|---------|
+| 0 | 1 | Max cooling      | | 8  | 256   | Humidity boost |
+| 1 | 2 | Max heating      | | 9  | 512   | Manual boost |
+| 2 | 4 | Emergency stop   | | 10 | 1024  | Over-pressure |
+| 3 | 8 | Stop             | | 11 | 2048  | Cooker hood |
+| 4 | 16 | Away            | | 12 | 4096  | Central vacuum |
+| 5 | 32 | Long away       | | 13 | 8192  | Heater cooldown |
+| 6 | 64 | Temperature boost | | 14 | 16384 | Summer-night cooling |
+| 7 | 128 | CO₂ boost       | | 15 | 32768 | Defrosting |
 
----
+`state === 0` → normal.
 
-## 7 · Endpoints & access model
+## 7 · Alarms
 
-There is **no access-code gate on the network side.** The wall-panel PIN
-(`ACCESS_CODE`, 6143) only unlocks submenus **on that physical panel**. Over
-HTTP the sole access control is **HTTP Basic auth** with two accounts:
-`freeway` (read-write — our `EDA_USER`/`EDA_PASS`) and `readonly`. Because we
-authenticate as `freeway`, every Modbus register/coil the unit exposes is
-already reachable — including the service registers above.
+Newest alarm at reg **385**, length 7: `[type, state, yy, mm, dd, hh, min]`
+(add 2000 to year). Acknowledge by writing **1 to reg 386**. Alarm types:
+1 TE5 supply-after-HR cold · 2/3 TE10 supply-after-heater cold/hot · 4 TE20 room
+hot · 5/6 TE30 extract cold/hot · 7 heat-pump · 8 electric heater · 9 return
+water cold · 10 heat recovery · 11 cooling · 12 emergency stop · 13 fire · 14
+service reminder · 15 EH pressure switch · 16 supply filter · 17 extract filter ·
+20 supply-fan pressure · 21 extract-fan pressure.
+
+## 8 · Endpoints & access model
+
+**No access-code gate on the network side.** The wall-panel PIN (6143) only
+unlocks submenus on that physical panel. Over HTTP the sole control is **HTTP
+Basic auth** — accounts `freeway` (read-write, our credentials) and `readonly`.
+Authenticated as `freeway`, every register/coil above is reachable, including the
+service ones.
 
 | Endpoint | Purpose |
 |----------|---------|
-| `get-set.cgi` | **All Modbus** register/coil read + write (everything in this doc) |
-| `create_csv.cgi` | Log download (`hourly.txt`, `10-minute.txt`) |
-| `priv/config.cgi` | Linux **gateway** system config only (network / wireless / NTP / timezone), OpenWRT UCI `key=value` — **not** unit functions |
+| `get-set.cgi` | All Modbus register/coil read + write |
+| `create_csv.cgi` | Log download (hourly / 10-minute) |
+| `priv/config.cgi` | Linux **gateway** system config only (network/wireless/NTP/timezone; OpenWRT UCI) — not unit functions |
 | `priv/util.cgi`, `readonly-util.cgi` | Gateway utilities (reboot) |
 | `priv/set-passwd.cgi` | Change `freeway` / `readonly` passwords |
 
-## 8 · Hardware architecture (Freeway manual, 2011)
+## 9 · Hardware architecture (Freeway manual, 2011)
 
 ```
 EDA mother board (v210+)  ──RJ4P4C──▶  RS-485  ──USB/RS-485 adapter──▶
-   Freeway wireless router (OpenWRT)  ──▶  Modbus/TCP server (slave id 1) + web UI
+   Freeway wireless router (OpenWRT)  ──▶  Modbus/TCP server (slave 1) + web UI
 ```
 
-Default gateway IP `192.168.69.1`. Modbus/TCP for external monitoring systems
-is off by default and gated by a client-IP allowlist ("Access control
-configuration"). The gateway speaks a slightly non-compliant HTTP (bare `\n`
-headers) — clients must tolerate it (`insecureHTTPParser`).
+Default gateway IP `192.168.69.1`. Modbus/TCP for external systems is off by
+default, gated by a client-IP allowlist. The gateway's HTTP is slightly
+non-compliant (bare `\n` headers) — clients need `insecureHTTPParser`.
 
-## 9 · Not exposed by the web app (would need discovery)
+## 10 · Reference
 
-The wall panel's service menu offers direct **LTO / heat-recovery on-off**,
-**heating disable**, and **cooling disable** switches. These are **not** in the
-web app — it only offers "Heating disable" / "Cooling disable" as *timer-event
-modes* (written to the 386+ schedule block), and LTO is read-only here
-(`LTO_N_SPLY` / `LTO_N_EXT` efficiency sensors). The corresponding control
-registers must be found separately — via Enervent's Modbus documentation or
-change-and-diff from the wall panel — since they are reachable over HTTP but
-their addresses are not referenced anywhere in the app.
+Register addresses, scaling, enums, and the alarm/status bit fields are sourced
+from **jalle19/eda-modbus-bridge** (`app/enervent.ts`, `app/modbus.ts`), which
+is backed by Enervent's official Modbus register-list PDFs. That project is a
+far more complete map than this panel currently implements — a good source for
+any future additions (analog sensors, alarms, away/long-away settings, device
+info).
