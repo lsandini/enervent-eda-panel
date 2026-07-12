@@ -60,7 +60,7 @@ const WRITABLE = [
   // alarms are active, so a failed mode write may be alarm-related.
   { key: 'AWAY',      addr: 1,  kind: 'coil', name: 'Away mode',      unit: '', scale: 1, min: 0, max: 1, step: 1, verified: true },
   { key: 'AWAY_LONG', addr: 2,  kind: 'coil', name: 'Away long mode', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: true },
-  { key: 'OVERPRESSURE', addr: 3, kind: 'coil', name: 'Overpressure', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false },
+  { key: 'OVERPRESSURE', addr: 3, kind: 'coil', name: 'Overpressure', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: true },
   { key: 'BOOST',     addr: 10, kind: 'coil', name: 'Manual boost',   unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false },
 ];
 

@@ -165,8 +165,8 @@ mode that "won't stick" can be alarm-related rather than read-only.
 | Coil | Meaning | Write |
 |-----:|---------|-------|
 | 1  | Away mode | 1 = away, 0 = present — **write-verified both ways 2026-07-12** |
-| 2  | Away long mode | 1 = away long, 0 = present |
-| 3  | Overpressure (fireplace switch) | momentary user function |
+| 2  | Away long mode | 1 = away long, 0 = present — **write-verified both ways 2026-07-12** |
+| 3  | Overpressure (fireplace switch) | **write-verified both ways 2026-07-12** |
 | 10 | Manual boost | 1 = boost on |
 
 Two additional write quirks (both proven on-device 2026-07-12):
