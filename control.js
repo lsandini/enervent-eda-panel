@@ -44,29 +44,29 @@ const AUDIT_LOG = path.join(__dirname, 'control-audit.log');
 // Setpoint = reg 135, ×10. Write path proven on-device 2026-07-12: armed
 // write 14->15 °C (raw 140->150) succeeded with read-back confirmation.
 const WRITABLE = [
-  { key: 'SP_ROOM',  addr: 135, kind: 'reg', name: 'Room-temperature setpoint', unit: '°C', scale: 10, min: 10, max: 30, step: 1, verified: true },
+  { key: 'SP_ROOM',  addr: 135, kind: 'reg', name: 'Room-temperature setpoint', unit: '°C', scale: 10, min: 10, max: 30, step: 1, verified: true, group: 'levels' },
   // Ventilation level target (reg 53) — plain percent. This is the fan-% the
   // panel sets; write proven on-device 2026-07-12 (44->45). Addresses corrected
   // against jalle19/eda-modbus-bridge: reg 53 = target (was mislabeled "home"),
   // reg 52 is unrelated, away fan level is reg 100 (min 20). See REGISTERS.md.
-  { key: 'VENT_TGT', addr: 53,  kind: 'reg',  name: 'Ventilation level (target)', unit: '%', scale: 1, min: 0,  max: 100, step: 1, verified: true },
-  { key: 'FAN_AWAY', addr: 100, kind: 'reg',  name: 'Away ventilation level',     unit: '%', scale: 1, min: 20, max: 100, step: 1, verified: false },
+  { key: 'VENT_TGT', addr: 53,  kind: 'reg',  name: 'Ventilation level (target)', unit: '%', scale: 1, min: 0,  max: 100, step: 1, verified: true, group: 'levels' },
+  { key: 'FAN_AWAY', addr: 100, kind: 'reg',  name: 'Away ventilation level',     unit: '%', scale: 1, min: 20, max: 100, step: 1, verified: false, group: 'levels' },
   // Coil addresses decompiled from the gateway's GWT app (mode-panel handlers):
   // the mode listbox writes coil 1 (Away) / coil 2 (Away long) — Present = both
   // off; the buttons write coil 3 (Overpressure) and coil 10 (Manual boost).
   // Earlier guesses 16/18 were firmware status flags that ignore writes (18
   // even flips by itself). The GWT UI also refuses mode changes while certain
   // alarms are active, so a failed mode write may be alarm-related.
-  { key: 'AWAY',      addr: 1,  kind: 'coil', name: 'Away mode',      unit: '', scale: 1, min: 0, max: 1, step: 1, verified: true },
-  { key: 'AWAY_LONG', addr: 2,  kind: 'coil', name: 'Away long mode', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: true },
-  { key: 'OVERPRESSURE', addr: 3, kind: 'coil', name: 'Overpressure', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: true },
+  { key: 'AWAY',      addr: 1,  kind: 'coil', name: 'Away',         unit: '', scale: 1, min: 0, max: 1, step: 1, verified: true, group: 'modes' },
+  { key: 'AWAY_LONG', addr: 2,  kind: 'coil', name: 'Away long',    unit: '', scale: 1, min: 0, max: 1, step: 1, verified: true, group: 'modes' },
+  { key: 'OVERPRESSURE', addr: 3, kind: 'coil', name: 'Overpressure', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: true, group: 'modes' },
   // Max heating / cooling (1x0006 / 1x0007) — operating modes that force full
   // heating/cooling. Like the other modes they are mutually exclusive on the
   // device (the manufacturer UI enables one and clears the rest); our layer
   // toggles them independently. verified:false until toggled on-device.
-  { key: 'MAX_HEATING', addr: 6, kind: 'coil', name: 'Max heating', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false },
-  { key: 'MAX_COOLING', addr: 7, kind: 'coil', name: 'Max cooling', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false },
-  { key: 'BOOST',     addr: 10, kind: 'coil', name: 'Manual boost',   unit: '', scale: 1, min: 0, max: 1, step: 1, verified: true },
+  { key: 'MAX_HEATING', addr: 6, kind: 'coil', name: 'Max heating', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false, group: 'modes' },
+  { key: 'MAX_COOLING', addr: 7, kind: 'coil', name: 'Max cooling', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false, group: 'modes' },
+  { key: 'BOOST',     addr: 10, kind: 'coil', name: 'Manual boost',   unit: '', scale: 1, min: 0, max: 1, step: 1, verified: true, group: 'modes' },
   // Function-enable settings (coils). Names/addresses from the official Enervent
   // Modbus register list (1x0052 Cooling, 1x0053 HR, 1x0054 Heating, 1x0055
   // Defrosting) and jalle19/eda-modbus-bridge, confirmed by consistent live
@@ -74,20 +74,20 @@ const WRITABLE = [
   // These are the global heat-recovery/heating/cooling on-off toggles from the
   // wall-panel service menu. Write path unproven here — verified:false until a
   // deliberate on-device toggle-and-restore confirms each.
-  { key: 'COOLING_ALLOWED', addr: 52, kind: 'coil', name: 'Cooling allowed', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false },
-  { key: 'HEATRECOVERY_ALLOWED', addr: 53, kind: 'coil', name: 'Heat recovery allowed', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false },
-  { key: 'HEATING_ALLOWED', addr: 54, kind: 'coil', name: 'Heating allowed', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false },
-  { key: 'DEFROST_ALLOWED', addr: 55, kind: 'coil', name: 'Defrosting allowed', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false },
-  { key: 'SUMMER_NIGHT_COOL', addr: 12, kind: 'coil', name: 'Summer-night cooling allowed', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false },
+  { key: 'COOLING_ALLOWED', addr: 52, kind: 'coil', name: 'Cooling', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false, group: 'enables' },
+  { key: 'HEATRECOVERY_ALLOWED', addr: 53, kind: 'coil', name: 'Heat recovery', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false, group: 'enables' },
+  { key: 'HEATING_ALLOWED', addr: 54, kind: 'coil', name: 'Heating', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false, group: 'enables' },
+  { key: 'DEFROST_ALLOWED', addr: 55, kind: 'coil', name: 'Defrosting', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false, group: 'enables' },
+  { key: 'SUMMER_NIGHT_COOL', addr: 12, kind: 'coil', name: 'Summer-night cooling', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false, group: 'enables' },
   // Automatic-boost enables (1x0008 CO2, 1x0009 humidity) + the humidity-boost
   // limit mode (1x0017, fixed=1 / automatic=0). These permit the unit to boost
   // ventilation itself when a sensor crosses a threshold — unlike the manual
   // modes above. CO2 boost is inactive on this unit: no CO2 sensor is connected
   // (AI5_RES reads 0), so enabling it has no effect. Humidity boost can work
   // (HumEXT sensor present). verified:false until toggled on-device.
-  { key: 'CO2_BOOST', addr: 8, kind: 'coil', name: 'CO₂ boost allowed', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false, inactive: true, note: 'No CO₂ sensor connected — has no effect on this unit' },
-  { key: 'HUMIDITY_BOOST', addr: 9, kind: 'coil', name: 'Humidity boost allowed', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false },
-  { key: 'HUMIDITY_BOOST_FIXED', addr: 17, kind: 'coil', name: 'Humidity boost limit: fixed', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false, note: 'ON = fixed limit · OFF = automatic' },
+  { key: 'CO2_BOOST', addr: 8, kind: 'coil', name: 'CO₂ boost', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false, inactive: true, note: 'No CO₂ sensor connected — has no effect on this unit', group: 'autoboost' },
+  { key: 'HUMIDITY_BOOST', addr: 9, kind: 'coil', name: 'Humidity boost', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false, group: 'autoboost' },
+  { key: 'HUMIDITY_BOOST_FIXED', addr: 17, kind: 'coil', name: 'Humidity boost limit: fixed', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false, note: 'ON = fixed limit · OFF = automatic', group: 'autoboost' },
 ];
 
 const byKey = (key) => WRITABLE.find((w) => w.key === key);

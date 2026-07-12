@@ -6,15 +6,26 @@ const LIVE_INTERVAL = 5000;
 
 // ---- Tabs ------------------------------------------------------------------
 
-$('tabs').addEventListener('click', (e) => {
-  const btn = e.target.closest('.tab');
+function activateTab(name) {
+  const btn = document.querySelector(`.tab[data-tab="${name}"]`);
   if (!btn) return;
   document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t === btn));
-  const name = btn.dataset.tab;
   document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${name}`));
   if (name === 'trends') loadTrends();
   if (name === 'controls') loadControls();
+}
+
+$('tabs').addEventListener('click', (e) => {
+  const btn = e.target.closest('.tab');
+  if (!btn) return;
+  const name = btn.dataset.tab;
+  if (history.replaceState) history.replaceState(null, '', `#${name}`);
+  activateTab(name);
 });
+
+// Deep-link support: open the tab named in the URL hash (e.g. #controls).
+window.addEventListener('hashchange', () => activateTab(location.hash.slice(1)));
+if (location.hash) activateTab(location.hash.slice(1));
 
 // ---- Helpers ---------------------------------------------------------------
 
@@ -70,27 +81,31 @@ function renderLive(snap) {
   $('valFresh') && ($('valFresh').textContent = val('T_FRS') == null ? '— °C' : fmt(val('T_FRS')) + ' °C');
   $('valRH').textContent = val('RH_MEAN') == null ? '—% RH' : fmt(val('RH_MEAN'), 0) + '% RH';
 
-  // Mode banner from cascade sign
+  // Mode banner — driven by the unit's own control-state register (reg 45),
+  // falling back to the cascade sign. Values: 0 idle, 1 cooling, 2 heat
+  // recovery, 4 heating.
   const casc = val('CASCADE_I');
-  const banner = $('modeBanner');
+  const state = val('CTRL_STATE');
   let icon = '🌀', title = 'Idle', sub = 'no active heating or cooling', color = 'var(--muted)';
-  if (casc != null) {
-    if (casc < -1) { icon = '❄️'; title = 'Cooling'; sub = 'unit is cooling the supply air'; color = 'var(--cold)'; }
-    else if (casc > 1) { icon = '🔥'; title = 'Heating'; sub = 'unit is heating the supply air'; color = 'var(--warm)'; }
-  }
+  const cooling = state === 1 || (state == null && casc != null && casc < -1);
+  const heating = state === 4 || (state == null && casc != null && casc > 1);
+  if (cooling) { icon = '❄️'; title = 'Cooling'; sub = 'unit is cooling the supply air'; color = 'var(--cold)'; }
+  else if (heating) { icon = '🔥'; title = 'Heating'; sub = 'unit is heating the supply air'; color = 'var(--warm)'; }
+  else if (state === 2) { icon = '♻️'; title = 'Heat recovery'; sub = 'recovering heat, no active heat/cool'; color = 'var(--good)'; }
   $('modeIcon').textContent = icon;
   $('modeTitle').textContent = title;
   $('modeSub').textContent = sub;
   $('modeDemand').textContent = casc == null ? '—' : (casc > 0 ? '+' : '') + fmt(casc, 0) + '%';
   $('modeDemand').style.color = color;
 
-  // Overview quick cards
+  // Overview KPI cards — deliberately NOT the four air temps or humidity
+  // (those are on the house diagram already). These are the unique numbers:
+  // setpoint, the fan target/actual, and heat-recovery efficiency.
   const cards = [
-    { k: '◈ Setpoint', v: val('SP_ROOM'), u: '°C', c: 'var(--good)', digits: 0 },
-    { k: 'Supply air', v: val('T_SPLY'), u: '°C', c: tempColor(val('T_SPLY')) },
-    { k: 'Extract air', v: val('T_EXT'), u: '°C', c: tempColor(val('T_EXT')) },
-    { k: 'Fresh air', v: val('T_FRS'), u: '°C', c: tempColor(val('T_FRS')) },
-    { k: 'Humidity', v: val('RH_MEAN'), u: '%', c: 'var(--accent)', digits: 0 },
+    { k: 'Setpoint', v: val('SP_ROOM'), u: '°C', c: 'var(--good)', digits: 0 },
+    { k: 'Fan target', v: val('VENT_TGT'), u: '%', c: 'var(--accent)', digits: 0 },
+    { k: 'Fan actual', v: val('VENT_ACT'), u: '%', c: 'var(--text)', digits: 0 },
+    { k: 'Heat recovery', v: val('LTO_N_SPLY'), u: '%', c: 'var(--warm)', digits: 0 },
   ];
   $('overviewCards').innerHTML = cards.map((c) =>
     `<div class="card"><div class="k">${c.k}</div>
@@ -254,7 +269,33 @@ async function loadControls() {
       ? 'Applying a control will write to the live heat pump. Every action is range-checked, verified by read-back, and audited.'
       : 'Changes are validated and logged but <b>not sent</b> to the unit. To arm writes, restart the server with <code>ENABLE_WRITES=1</code>.';
 
-    $('controlCards').innerHTML = writable.map((w) => renderControl(w)).join('');
+    // Render controls grouped into labelled sections. Order + titles below;
+    // anything without a known group falls into "Other".
+    const GROUPS = [
+      { key: 'levels', title: 'Setpoints & levels', hint: 'Room temperature and fan speed' },
+      { key: 'modes', title: 'Modes', hint: 'One at a time — Present is all off' },
+      { key: 'enables', title: 'Function enables', hint: 'Allow heating / cooling / heat recovery' },
+      { key: 'autoboost', title: 'Automatic boost', hint: 'Unit boosts itself on a sensor threshold' },
+    ];
+    const used = new Set();
+    let html = '';
+    for (const g of GROUPS) {
+      const items = writable.filter((w) => w.group === g.key);
+      if (!items.length) continue;
+      items.forEach((w) => used.add(w.key));
+      html += `<section class="ctrl-group">
+        <div class="ctrl-group-head"><h3>${g.title}</h3><span>${g.hint}</span></div>
+        <div class="cards">${items.map(renderControl).join('')}</div>
+      </section>`;
+    }
+    const rest = writable.filter((w) => !used.has(w.key));
+    if (rest.length) {
+      html += `<section class="ctrl-group">
+        <div class="ctrl-group-head"><h3>Other</h3></div>
+        <div class="cards">${rest.map(renderControl).join('')}</div>
+      </section>`;
+    }
+    $('controlCards').innerHTML = html;
     writable.forEach((w) => wireControl(w));
   } catch (e) {
     $('controlCards').innerHTML = '<p class="hint">Failed to load control layer.</p>';
@@ -276,10 +317,16 @@ function renderControl(w) {
   const note = w.note ? `<div class="ctrl-note">${w.note}</div>` : '';
   const inactive = w.inactive ? ' inactive' : '';
   if (w.kind === 'coil') {
-    return `<div class="card ctrl-card${inactive}" data-key="${w.key}">
-      <div class="ctrl-name"><span>${w.name}</span></div>${note}
-      <div class="ctrl-cur" data-cur>${cur == null ? '—' : (cur ? 'ON' : 'OFF')}</div>
-      <button class="apply-btn toggle" data-toggle>Toggle</button>
+    const on = cur === 1 || cur === true;
+    const stateCls = cur == null ? '' : on ? ' on' : ' off';
+    return `<div class="card ctrl-card toggle-card${inactive}" data-key="${w.key}">
+      <div class="ctrl-row">
+        <div class="ctrl-label"><span class="ctrl-name">${w.name}</span>${note}</div>
+        <button class="switch${stateCls}" data-toggle role="switch" aria-checked="${on}" aria-label="${w.name}" title="Toggle ${w.name}">
+          <span class="switch-track"><span class="switch-thumb"></span></span>
+          <span class="switch-state">${cur == null ? '—' : on ? 'ON' : 'OFF'}</span>
+        </button>
+      </div>
       <div class="ctrl-result" data-result></div></div>`;
   }
   return `<div class="card ctrl-card${inactive}" data-key="${w.key}">
