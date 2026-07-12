@@ -341,6 +341,15 @@ function renderControl(w) {
     <div class="ctrl-result" data-result></div></div>`;
 }
 
+function setSwitchVisual(card, on) {
+  const sw = card.querySelector('.switch');
+  if (!sw) return;
+  sw.classList.toggle('on', !!on);
+  sw.setAttribute('aria-checked', String(!!on));
+  const st = sw.querySelector('.switch-state');
+  if (st) st.textContent = on ? 'ON' : 'OFF';
+}
+
 function wireControl(w) {
   const card = document.querySelector(`.ctrl-card[data-key="${w.key}"]`);
   if (!card) return;
@@ -353,14 +362,21 @@ function wireControl(w) {
       const j = await r.json();
       resEl.className = 'ctrl-result ' + (j.result || (j.error ? 'failed' : ''));
       resEl.textContent = j.message || j.error || JSON.stringify(j);
-      // Slow-apply points settle after the response — refresh cards to show it.
-      if (j.result === 'ok' || j.result === 'pending') setTimeout(loadControls, 8000);
+      if (j.result === 'ok' || j.result === 'pending') {
+        // Reflect the new state immediately (optimistic); the device confirmed
+        // the write, or accepted it with a slow apply. A refresh reconciles it.
+        if (w.kind === 'coil') setSwitchVisual(card, value);
+        setTimeout(loadControls, 8000);
+      }
     } catch (e) { resEl.className = 'ctrl-result failed'; resEl.textContent = e.message; }
   };
 
   if (w.kind === 'coil') {
-    card.querySelector('[data-toggle]').addEventListener('click', () => {
-      const cur = liveValueFor(w) ? 1 : 0;
+    const sw = card.querySelector('[data-toggle]');
+    sw.addEventListener('click', () => {
+      // Read the switch's own visual state so repeated toggles stay consistent
+      // before the periodic refresh reconciles against the device.
+      const cur = sw.classList.contains('on') ? 1 : 0;
       if (confirm(`${w.name}: set to ${cur ? 'OFF' : 'ON'}?`)) post(cur ? 0 : 1);
     });
     return;
