@@ -168,6 +168,9 @@ main { padding: clamp(14px, 4vw, 28px); max-width: 1100px; margin: 0 auto; }
 .arm-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
 .ctrl-card { display: flex; flex-direction: column; gap: 10px; }
 .ctrl-name { font-size: 13px; color: var(--muted); font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ctrl-note { font-size: 11px; color: var(--dim); margin-top: -4px; }
+.ctrl-card.inactive { opacity: .6; }
+.ctrl-card.inactive .ctrl-note { color: var(--bad); }
 .ctrl-cur { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .stepper { display: flex; align-items: center; gap: 8px; }
 .stepper button {

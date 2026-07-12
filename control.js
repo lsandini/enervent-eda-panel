@@ -79,6 +79,15 @@ const WRITABLE = [
   { key: 'HEATING_ALLOWED', addr: 54, kind: 'coil', name: 'Heating allowed', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false },
   { key: 'DEFROST_ALLOWED', addr: 55, kind: 'coil', name: 'Defrosting allowed', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false },
   { key: 'SUMMER_NIGHT_COOL', addr: 12, kind: 'coil', name: 'Summer-night cooling allowed', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false },
+  // Automatic-boost enables (1x0008 CO2, 1x0009 humidity) + the humidity-boost
+  // limit mode (1x0017, fixed=1 / automatic=0). These permit the unit to boost
+  // ventilation itself when a sensor crosses a threshold — unlike the manual
+  // modes above. CO2 boost is inactive on this unit: no CO2 sensor is connected
+  // (AI5_RES reads 0), so enabling it has no effect. Humidity boost can work
+  // (HumEXT sensor present). verified:false until toggled on-device.
+  { key: 'CO2_BOOST', addr: 8, kind: 'coil', name: 'CO₂ boost allowed', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false, inactive: true, note: 'No CO₂ sensor connected — has no effect on this unit' },
+  { key: 'HUMIDITY_BOOST', addr: 9, kind: 'coil', name: 'Humidity boost allowed', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false },
+  { key: 'HUMIDITY_BOOST_FIXED', addr: 17, kind: 'coil', name: 'Humidity boost limit: fixed', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false, note: 'ON = fixed limit · OFF = automatic' },
 ];
 
 const byKey = (key) => WRITABLE.find((w) => w.key === key);

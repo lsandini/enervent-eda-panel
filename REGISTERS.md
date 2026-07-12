@@ -125,7 +125,14 @@ Set one → the bridge convention disables the others. **Present = all off.**
 | 21 | Long-away cooling allowed | 0 | |
 | 55 | Defrosting of heat recovery allowed | 1 | |
 | 12 | Summer-night cooling allowed | 0 | |
+| **8** | **CO₂ boost allowed** (1x0008) | 0 | auto-boost on high CO₂ — **inactive: no CO₂ sensor** on this unit |
+| **9** | **Humidity boost allowed** (1x0009) | 0 | auto-boost on high extract humidity (HumEXT present) |
+| 17 | Humidity boost limit: fixed(1)/auto(0) (1x0017) | 0 | threshold mode for coil 9 |
 | 40 | Eco mode | 0 | MD-automation only (ignored on EDA) |
+
+> CO₂ boost (8) and Humidity boost (9) are *automatic-trigger permissions*, not
+> manual modes — they let the unit boost itself when a sensor crosses a limit.
+> The device status word (reg 44) bits 7/8 show when either is actively firing.
 
 > These are exactly the "toggle heating / cooling / heat-recovery on-off"
 > functions from the wall panel's service menu. Coils **52 / 53 / 54** are the

@@ -273,15 +273,17 @@ function liveValueFor(w) {
 function renderControl(w) {
   const cur = liveValueFor(w);
   const curTxt = cur == null ? '—' : `${cur}${w.unit}`;
+  const note = w.note ? `<div class="ctrl-note">${w.note}</div>` : '';
+  const inactive = w.inactive ? ' inactive' : '';
   if (w.kind === 'coil') {
-    return `<div class="card ctrl-card" data-key="${w.key}">
-      <div class="ctrl-name"><span>${w.name}</span></div>
+    return `<div class="card ctrl-card${inactive}" data-key="${w.key}">
+      <div class="ctrl-name"><span>${w.name}</span></div>${note}
       <div class="ctrl-cur" data-cur>${cur == null ? '—' : (cur ? 'ON' : 'OFF')}</div>
       <button class="apply-btn toggle" data-toggle>Toggle</button>
       <div class="ctrl-result" data-result></div></div>`;
   }
-  return `<div class="card ctrl-card" data-key="${w.key}">
-    <div class="ctrl-name"><span>${w.name}</span></div>
+  return `<div class="card ctrl-card${inactive}" data-key="${w.key}">
+    <div class="ctrl-name"><span>${w.name}</span></div>${note}
     <div class="ctrl-cur" data-cur>current ${curTxt}</div>
     <div class="stepper">
       <button data-dec>−</button>
