@@ -377,7 +377,7 @@ function wireControl(w) {
       // Read the switch's own visual state so repeated toggles stay consistent
       // before the periodic refresh reconciles against the device.
       const cur = sw.classList.contains('on') ? 1 : 0;
-      if (confirm(`${w.name}: set to ${cur ? 'OFF' : 'ON'}?`)) post(cur ? 0 : 1);
+      post(cur ? 0 : 1);
     });
     return;
   }
@@ -387,8 +387,7 @@ function wireControl(w) {
   card.querySelector('[data-dec]').addEventListener('click', () => { targetEl.textContent = clamp(get() - w.step); });
   card.querySelector('[data-inc]').addEventListener('click', () => { targetEl.textContent = clamp(get() + w.step); });
   card.querySelector('[data-apply]').addEventListener('click', () => {
-    const v = clamp(get());
-    if (confirm(`Set ${w.name} to ${v}${w.unit}?`)) post(v);
+    post(clamp(get()));
   });
 }
 
