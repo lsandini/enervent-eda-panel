@@ -92,6 +92,8 @@ const COILS = [
   { addr: 1,  key: 'AWAY',         name: 'Away mode',      conf: 'high' },
   { addr: 2,  key: 'AWAY_LONG',    name: 'Away long mode', conf: 'high' },
   { addr: 3,  key: 'OVERPRESSURE', name: 'Overpressure',   conf: 'high' },
+  { addr: 6,  key: 'MAX_HEATING',  name: 'Max heating',    conf: 'high' },
+  { addr: 7,  key: 'MAX_COOLING',  name: 'Max cooling',    conf: 'high' },
   { addr: 10, key: 'BOOST',        name: 'Manual boost',   conf: 'high' },
   { addr: 52, key: 'COOLING_ALLOWED', name: 'Cooling allowed', conf: 'high' },
   { addr: 53, key: 'HEATRECOVERY_ALLOWED', name: 'Heat recovery allowed', conf: 'high' },

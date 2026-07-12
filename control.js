@@ -60,6 +60,12 @@ const WRITABLE = [
   { key: 'AWAY',      addr: 1,  kind: 'coil', name: 'Away mode',      unit: '', scale: 1, min: 0, max: 1, step: 1, verified: true },
   { key: 'AWAY_LONG', addr: 2,  kind: 'coil', name: 'Away long mode', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: true },
   { key: 'OVERPRESSURE', addr: 3, kind: 'coil', name: 'Overpressure', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: true },
+  // Max heating / cooling (1x0006 / 1x0007) — operating modes that force full
+  // heating/cooling. Like the other modes they are mutually exclusive on the
+  // device (the manufacturer UI enables one and clears the rest); our layer
+  // toggles them independently. verified:false until toggled on-device.
+  { key: 'MAX_HEATING', addr: 6, kind: 'coil', name: 'Max heating', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false },
+  { key: 'MAX_COOLING', addr: 7, kind: 'coil', name: 'Max cooling', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false },
   { key: 'BOOST',     addr: 10, kind: 'coil', name: 'Manual boost',   unit: '', scale: 1, min: 0, max: 1, step: 1, verified: true },
   // Function-enable settings (coils). Names/addresses from the official Enervent
   // Modbus register list (1x0052 Cooling, 1x0053 HR, 1x0054 Heating, 1x0055

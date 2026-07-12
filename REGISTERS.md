@@ -108,8 +108,8 @@ Set one → the bridge convention disables the others. **Present = all off.**
 | 1  | Away          | ✅ both ways |
 | 2  | Long away     | ✅ both ways |
 | 3  | Over-pressure | ✅ both ways |
-| 6  | Max heating   | (per map; untested) |
-| 7  | Max cooling   | (per map; untested) |
+| 6  | Max heating (1x0006, live 0) | in map; write untested |
+| 7  | Max cooling (1x0007, live 0) | in map; write untested |
 | 10 | Manual boost  | ✅ (applies slowly, >10 s) |
 
 ### Function-enable settings (writable) — **answers "toggle heating/cooling"**
