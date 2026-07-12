@@ -1,0 +1,10 @@
+# Dependencies
+node_modules/
+
+# Large, regenerable data exports (rolling device logs)
+eda-hourly.json
+eda-10-minute.json
+
+# Local tooling / editor state
+.claude/
+*.log

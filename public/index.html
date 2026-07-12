@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1220">
+  <title>Enervent EDA — Control Panel</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'&gt;&lt;text y='13' font-size='13'&gt;🌀&lt;/text&gt;&lt;/svg&gt;">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">🌀</span>
+      <div>
+        <h1>Enervent EDA</h1>
+        <p class="loc" id="location">Ventilation &amp; Heat Recovery</p>
+      </div>
+    </div>
+    <div class="status">
+      <span class="dot" id="statusDot"></span>
+      <span id="statusText">connecting…</span>
+      <span class="updated" id="updated"></span>
+      <button id="refreshBtn" class="ghost" title="Refresh now">↻</button>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="overview">Overview</button>
+    <button class="tab" data-tab="measurements">Measurements</button>
+    <button class="tab" data-tab="trends">Trends</button>
+    <button class="tab" data-tab="info">Info</button>
+  </nav>
+
+  <main>
+    <!-- OVERVIEW -->
+    <section class="panel active" id="tab-overview">
+      <div class="mode-banner" id="modeBanner">
+        <span class="mode-icon" id="modeIcon">❄️</span>
+        <div>
+          <div class="mode-title" id="modeTitle">—</div>
+          <div class="mode-sub" id="modeSub">reading unit…</div>
+        </div>
+        <div class="mode-demand" id="modeDemand">—</div>
+      </div>
+
+      <div class="house-wrap">
+        <svg id="houseSvg" viewBox="0 0 640 360" role="img" aria-label="Airflow diagram">
+          <!-- house outline -->
+          <path class="house" d="M120 180 L320 70 L520 180 L520 320 L120 320 Z" />
+          <line class="ground" x1="60" y1="320" x2="580" y2="320" />
+
+          <!-- FRESH air in (outdoor -> unit), bottom left -->
+          <g class="flow" id="flowFresh">
+            <path class="arrow" d="M40 250 H150" marker-end="url(#arrowIn)"/>
+            <text class="flow-label" x="40" y="235">Fresh air</text>
+            <text class="flow-val" id="valFresh" x="40" y="285">— °C</text>
+          </g>
+
+          <!-- SUPPLY air (unit -> rooms) -->
+          <g class="flow" id="flowSupply">
+            <path class="arrow" d="M180 250 H300" marker-end="url(#arrowIn)"/>
+            <text class="flow-label" x="185" y="235">Supply → rooms</text>
+            <text class="flow-val" id="valSupply" x="185" y="285">— °C</text>
+          </g>
+
+          <!-- EXTRACT air (rooms -> unit) -->
+          <g class="flow" id="flowExtract">
+            <path class="arrow" d="M470 250 H360" marker-end="url(#arrowIn)"/>
+            <text class="flow-label" x="360" y="235">Extract ← rooms</text>
+            <text class="flow-val" id="valExtract" x="360" y="285">— °C</text>
+          </g>
+
+          <!-- WASTE air (unit -> outdoor), up through roof -->
+          <g class="flow" id="flowWaste">
+            <path class="arrow" d="M470 150 V60" marker-end="url(#arrowUp)"/>
+            <text class="flow-label" x="440" y="45">Waste air</text>
+            <text class="flow-val" id="valWaste" x="500" y="110">— °C</text>
+          </g>
+
+          <!-- indoor readout -->
+          <g class="indoor">
+            <text class="indoor-h" x="320" y="150" text-anchor="middle">Indoor</text>
+            <text class="indoor-rh" id="valRH" x="320" y="185" text-anchor="middle">—% RH</text>
+          </g>
+
+          <defs>
+            <marker id="arrowIn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+            </marker>
+            <marker id="arrowUp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+            </marker>
+          </defs>
+        </svg>
+      </div>
+
+      <div class="cards" id="overviewCards"></div>
+    </section>
+
+    <!-- MEASUREMENTS -->
+    <section class="panel" id="tab-measurements">
+      <p class="hint">Live values read directly from the controller. Points marked
+        <span class="badge low">low</span> / <span class="badge med">med</span> confidence
+        are still being verified against the register map.</p>
+      <div class="grid" id="measGrid"></div>
+      <h3 class="subhead">Digital flags (coils)</h3>
+      <div class="grid" id="coilGrid"></div>
+    </section>
+
+    <!-- TRENDS -->
+    <section class="panel" id="tab-trends">
+      <div class="controls">
+        <label>Metric
+          <select id="metricSel"></select>
+        </label>
+        <label>Resolution
+          <select id="resSel">
+            <option value="10min">10-minute (≈30 days)</option>
+            <option value="hourly" selected>Hourly (≈1 year)</option>
+          </select>
+        </label>
+        <label>Range
+          <select id="rangeSel">
+            <option value="48">Last 48 pts</option>
+            <option value="168" selected>Last 168 pts</option>
+            <option value="720">Last 720 pts</option>
+            <option value="0">All</option>
+          </select>
+        </label>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="chart" width="900" height="380"></canvas>
+        <div class="chart-empty" id="chartEmpty">loading history…</div>
+      </div>
+      <div class="chart-legend" id="chartLegend"></div>
+    </section>
+
+    <!-- INFO -->
+    <section class="panel" id="tab-info">
+      <div class="info-card">
+        <h3>About this panel</h3>
+        <p>A modern, responsive re-implementation of the original Enervent EDA web
+          interface. It talks to the same gateway (<code>192.168.0.19</code>) through a
+          local proxy that speaks the device's Modbus-over-HTTP protocol.</p>
+        <ul>
+          <li><b>Live values</b> via <code>get-set.cgi</code> (Modbus holding registers &amp; coils)</li>
+          <li><b>Trends</b> via <code>create_csv.cgi</code> (hourly / 10-minute logs)</li>
+          <li>Auto-refresh every 5&nbsp;s · read-only</li>
+        </ul>
+        <p class="muted">See <code>PROTOCOL.md</code> in the project for the full
+          reverse-engineered API and register map.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer><span id="footNote">Enervent EDA clone · read-only</span></footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
