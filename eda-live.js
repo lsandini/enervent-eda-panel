@@ -70,9 +70,11 @@ const HOLDING = [
   { addr: 13, key: 'HumEXT',     name: 'Extract air humidity',            unit: '%',  scale: 1,  signed: false, conf: 'high' },
   { addr: 35, key: 'RH_MEAN',    name: 'Relative humidity (mean)',        unit: '%',  scale: 1,  signed: false, conf: 'high' },
   { addr: 49, key: 'CASCADE_I',  name: 'Heating(+)/Cooling(-) demand',    unit: '%',  scale: 1,  signed: true,  conf: 'high' },
-  // Setpoint candidates (writable targets — verify before use in control layer)
-  { addr: 94, key: 'SP_ROOM',    name: 'Setpoint? (~25 °C)',              unit: '°C', scale: 10, signed: true,  conf: 'low'  },
-  { addr: 95, key: 'SP_SPLY',    name: 'Supply setpoint? (~21 °C)',       unit: '°C', scale: 10, signed: true,  conf: 'low'  },
+  // Room-temperature setpoint — the value the user sets on the panel. Matched
+  // to reg 135 because it read exactly 14.0 (×10) when the panel setpoint was
+  // 14 °C, and sits in the config block (r132/133=CO2 limits, r138/139=temp
+  // limits). Confirm by change-and-diff before marking verified.
+  { addr: 135, key: 'SP_ROOM', name: 'Room-temperature setpoint', unit: '°C', scale: 10, signed: true, conf: 'med' },
 ];
 
 const COILS = [

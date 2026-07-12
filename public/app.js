@@ -86,6 +86,7 @@ function renderLive(snap) {
 
   // Overview quick cards
   const cards = [
+    { k: '◈ Setpoint', v: val('SP_ROOM'), u: '°C', c: 'var(--good)', digits: 0 },
     { k: 'Supply air', v: val('T_SPLY'), u: '°C', c: tempColor(val('T_SPLY')) },
     { k: 'Extract air', v: val('T_EXT'), u: '°C', c: tempColor(val('T_EXT')) },
     { k: 'Fresh air', v: val('T_FRS'), u: '°C', c: tempColor(val('T_FRS')) },

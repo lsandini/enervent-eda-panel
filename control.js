@@ -43,9 +43,11 @@ const AUDIT_LOG = path.join(__dirname, 'control-audit.log');
 // verified: has the write path been proven for this point via the idempotent
 // probe? All false until confirmed on-device.
 
+// Firmware exposes a Room-temperature setpoint only (NO supply-air setpoint).
+// Setpoint = reg 135 (read 14.0 ×10 when the panel showed 14 °C). Still
+// verified:false until change-and-diff confirms scale + step on-device.
 const WRITABLE = [
-  { key: 'SP_SPLY',  addr: 95, kind: 'reg',  name: 'Supply-air setpoint', unit: '°C', scale: 10, min: 12, max: 25, step: 0.5, verified: false },
-  { key: 'SP_ROOM',  addr: 94, kind: 'reg',  name: 'Room/temp setpoint',  unit: '°C', scale: 10, min: 15, max: 28, step: 0.5, verified: false },
+  { key: 'SP_ROOM',  addr: 135, kind: 'reg', name: 'Room-temperature setpoint', unit: '°C', scale: 10, min: 10, max: 30, step: 1, verified: false },
   { key: 'FAN_HOME', addr: 53, kind: 'reg',  name: 'Fan speed (home)',    unit: '%',  scale: 1,  min: 0,  max: 100, step: 10, verified: false },
   { key: 'FAN_AWAY', addr: 52, kind: 'reg',  name: 'Fan speed (away)',    unit: '%',  scale: 1,  min: 0,  max: 100, step: 10, verified: false },
   { key: 'BOOST',    addr: 16, kind: 'coil', name: 'Manual boost',        unit: '',   scale: 1,  min: 0,  max: 1,   step: 1,  verified: false },

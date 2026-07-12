@@ -111,13 +111,23 @@ Earlier r7↔r10 swap corrected here.
 
 ### Setpoint / config candidates (verify before writing)
 
-| Reg | Guess | Observed | Notes |
-|----:|-------|---------:|-------|
-| 94  | Room/temp setpoint | 25.0 °C | stable |
-| 95  | Supply-air setpoint | 21.0 °C | tracks live supply (21.2) — likely control target |
-| 50  | control signal / fan | 76 | |
-| 52–65 | fan-speed presets (home/away/boost) | 30/50 % clusters | schedule-like |
-| 94–120 | limits, fan curve, alarm thresholds | 100 / 250 / 1000 | need per-tab correlation |
+The firmware exposes a **Room-temperature setpoint only** — there is **no
+supply-air setpoint** (confirmed: no such string in the compiled app; the only
+"supply air" strings are readings/alarms like `Supply air cold (TE10 min)`).
+
+| Reg | Meaning | Observed | Notes |
+|----:|---------|---------:|-------|
+| **135** | **Room-temperature setpoint** | **14.0 °C** | ×10; read exactly 14.0 when panel setpoint = 14 °C → the user's setpoint. Wired to control layer (`SP_ROOM`). |
+| 132/133 | CO₂ limits? | 2000 | ppm, same config block as r135 |
+| 138/139 | temp limits? | 15.0 / 35.0 °C | min/max in same block |
+| 94  | unknown | 25.0 °C | not the setpoint |
+| 95  | supply reading / alarm limit | 21.0 °C | NOT a supply setpoint (guess retracted) |
+| 52–65 | fan-speed presets (home/away/boost) | 30/50 % | schedule-like |
+| 140–168 | timer / schedule program | day/hour/temp | timer-events block |
+
+Earlier r94/r95 setpoint guess was wrong; the setpoint is **r135**, found by
+scanning for the panel value (14 °C → raw 140). Still `verified:false` in the
+control layer until a change-and-diff confirms the write scale/step on-device.
 
 Registers 1–5, 14–34, 36–48 read 0 in the current summer/cooling state (likely
 heating-side sensors/outputs). **Coils reading ON:** 13, 16, 18, 19, 22, 25, 33,
