@@ -22,6 +22,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { snapshot } = require('./eda-live');
+const { listWritable, controlState, setPoint } = require('./control');
 
 // ---- Config ----------------------------------------------------------------
 
@@ -141,6 +142,29 @@ const server = http.createServer(async (req, res) => {
       const points = parseInt(url.searchParams.get('points') || '0', 10);
       const rows = points > 0 ? data.rows.slice(-points) : data.rows;
       return sendJson(res, 200, { columns: data.columns, rows });
+    }
+
+    // ---- Control layer (guarded; writes disarmed unless ENABLE_WRITES=1) ----
+    if (p === '/api/writable') return sendJson(res, 200, { writable: listWritable(), ...controlState() });
+    if (p === '/api/control-state') return sendJson(res, 200, controlState());
+
+    if (p === '/api/set') {
+      if (req.method !== 'POST') return sendJson(res, 405, { error: 'POST only' });
+      let body = '';
+      req.on('data', (c) => { body += c; if (body.length > 1e4) req.destroy(); });
+      req.on('end', async () => {
+        try {
+          const { target, value } = JSON.parse(body || '{}');
+          if (typeof target !== 'string' || typeof value !== 'number')
+            return sendJson(res, 400, { error: 'body must be { target: string, value: number }' });
+          const result = await setPoint(target, value); // enforces allowlist + arm state
+          const code = result.result === 'rejected' ? 400 : 200;
+          return sendJson(res, code, result);
+        } catch (e) {
+          return sendJson(res, 400, { error: e.message });
+        }
+      });
+      return;
     }
 
     if (p.startsWith('/api/')) return sendJson(res, 404, { error: 'unknown endpoint' });

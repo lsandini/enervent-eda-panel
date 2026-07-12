@@ -52,6 +52,19 @@ Environment:
 | `GET /api/health` | `{ ok: true }` |
 | `GET /api/live` | live snapshot — mapped holding registers + coils |
 | `GET /api/history?res=hourly\|10min[&points=N]` | parsed log `{ columns, rows }` |
+| `GET /api/writable` | control allowlist + arm state |
+| `GET /api/control-state` | `{ armed }` — reflects `ENABLE_WRITES` |
+| `POST /api/set` `{ target, value }` | set a control point (dry-run unless armed) |
+
+### Control layer (writes)
+
+Writes are **disabled by default** (dry-run). The control layer enforces an
+allowlist, range/step validation, read-back verification, and an audit log
+(`control-audit.log`). See `CONTROL-DESIGN.md`. To arm real writes deliberately:
+
+```bash
+ENABLE_WRITES=1 node server.js
+```
 
 ## Command-line tools
 

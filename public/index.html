@@ -29,6 +29,7 @@
     <button class="tab active" data-tab="overview">Overview</button>
     <button class="tab" data-tab="measurements">Measurements</button>
     <button class="tab" data-tab="trends">Trends</button>
+    <button class="tab" data-tab="controls">Controls</button>
     <button class="tab" data-tab="info">Info</button>
   </nav>
 
@@ -134,6 +135,21 @@
         <div class="chart-empty" id="chartEmpty">loading history…</div>
       </div>
       <div class="chart-legend" id="chartLegend"></div>
+    </section>
+
+    <!-- CONTROLS -->
+    <section class="panel" id="tab-controls">
+      <div class="arm-banner" id="armBanner">
+        <span class="arm-icon">🔒</span>
+        <div>
+          <div class="arm-title" id="armTitle">Dry-run mode</div>
+          <div class="arm-sub" id="armSub">Changes are validated and logged but <b>not sent</b> to the unit.
+            To arm writes, restart the server with <code>ENABLE_WRITES=1</code>.</div>
+        </div>
+      </div>
+      <p class="hint">Every control is allowlisted, range-checked, and audited. Points marked
+        <span class="badge low">unverified</span> have not yet had their write path confirmed on-device.</p>
+      <div class="cards" id="controlCards"></div>
     </section>
 
     <!-- INFO -->

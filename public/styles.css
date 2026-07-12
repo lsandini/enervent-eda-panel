@@ -153,6 +153,36 @@ main { padding: clamp(14px, 4vw, 28px); max-width: 1100px; margin: 0 auto; }
 .chart-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; font-size: 13px; color: var(--muted); }
 .chart-legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--sw, var(--accent)); }
 
+/* ---- controls ---- */
+.arm-banner {
+  display: flex; align-items: center; gap: 14px; margin-bottom: 16px;
+  background: rgba(255,183,77,.12); border: 1px solid rgba(255,183,77,.4);
+  border-radius: var(--radius); padding: 14px 18px;
+}
+.arm-banner.armed { background: rgba(255,84,112,.14); border-color: rgba(255,84,112,.5); }
+.arm-icon { font-size: 26px; }
+.arm-title { font-weight: 800; font-size: 16px; }
+.arm-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.ctrl-card { display: flex; flex-direction: column; gap: 10px; }
+.ctrl-name { font-size: 13px; color: var(--muted); font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ctrl-cur { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.stepper { display: flex; align-items: center; gap: 8px; }
+.stepper button {
+  width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--card-2); color: var(--text); font-size: 20px; cursor: pointer; line-height: 1;
+}
+.stepper button:hover { background: var(--line); }
+.stepper .target { flex: 1; text-align: center; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.apply-btn {
+  border: none; border-radius: 10px; padding: 9px 12px; font-weight: 700; cursor: pointer;
+  background: var(--accent); color: #061323; transition: filter .15s;
+}
+.apply-btn:hover { filter: brightness(1.08); }
+.apply-btn.toggle { background: var(--card-2); color: var(--text); border: 1px solid var(--line); }
+.ctrl-result { font-size: 12px; min-height: 16px; color: var(--muted); }
+.ctrl-result.ok { color: var(--good); }
+.ctrl-result.rejected, .ctrl-result.failed { color: var(--bad); }
+
 /* ---- info ---- */
 .info-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; box-shadow: var(--shadow); }
 .info-card h3 { margin-top: 0; }

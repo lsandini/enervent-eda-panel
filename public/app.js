@@ -13,6 +13,7 @@ $('tabs').addEventListener('click', (e) => {
   const name = btn.dataset.tab;
   document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${name}`));
   if (name === 'trends') loadTrends();
+  if (name === 'controls') loadControls();
 });
 
 // ---- Helpers ---------------------------------------------------------------
@@ -227,6 +228,94 @@ function drawChart() {
 
 ['metricSel', 'rangeSel'].forEach((id) => $(id).addEventListener('change', drawChart));
 $('resSel').addEventListener('change', loadTrends);
+
+// ---- Controls (write layer, dry-run by default) ----------------------------
+
+let lastLive = null;
+async function loadControls() {
+  try {
+    const [wRes, sRes] = await Promise.all([fetch('/api/writable'), fetch('/api/live')]);
+    const { writable, armed } = await wRes.json();
+    lastLive = await sRes.json();
+
+    const banner = $('armBanner');
+    banner.classList.toggle('armed', armed);
+    $('armBanner').querySelector('.arm-icon').textContent = armed ? '⚠️' : '🔒';
+    $('armTitle').textContent = armed ? 'Writes ARMED — changes are sent to the unit' : 'Dry-run mode';
+    $('armSub').innerHTML = armed
+      ? 'Applying a control will write to the live heat pump. Every action is range-checked, verified by read-back, and audited.'
+      : 'Changes are validated and logged but <b>not sent</b> to the unit. To arm writes, restart the server with <code>ENABLE_WRITES=1</code>.';
+
+    $('controlCards').innerHTML = writable.map((w) => renderControl(w)).join('');
+    writable.forEach((w) => wireControl(w));
+  } catch (e) {
+    $('controlCards').innerHTML = '<p class="hint">Failed to load control layer.</p>';
+  }
+}
+
+function liveValueFor(w) {
+  // Match a writable point to a live reading by register address, if present.
+  if (!lastLive) return null;
+  const all = { ...lastLive.holding, ...lastLive.coils };
+  for (const p of Object.values(all)) if (p.addr === w.addr && p.error == null) return p.value;
+  return null;
+}
+
+function renderControl(w) {
+  const cur = liveValueFor(w);
+  const badge = w.verified ? '' : '<span class="badge low">unverified</span>';
+  const curTxt = cur == null ? '—' : `${cur}${w.unit}`;
+  if (w.kind === 'coil') {
+    return `<div class="card ctrl-card" data-key="${w.key}">
+      <div class="ctrl-name"><span>${w.name}</span>${badge}</div>
+      <div class="ctrl-cur" data-cur>${cur == null ? '—' : (cur ? 'ON' : 'OFF')}</div>
+      <button class="apply-btn toggle" data-toggle>Toggle</button>
+      <div class="ctrl-result" data-result></div></div>`;
+  }
+  return `<div class="card ctrl-card" data-key="${w.key}">
+    <div class="ctrl-name"><span>${w.name}</span>${badge}</div>
+    <div class="ctrl-cur" data-cur>current ${curTxt}</div>
+    <div class="stepper">
+      <button data-dec>−</button>
+      <span class="target" data-target>${cur == null ? w.min : cur}</span>
+      <button data-inc>+</button>
+    </div>
+    <button class="apply-btn" data-apply>Apply</button>
+    <div class="ctrl-result" data-result></div></div>`;
+}
+
+function wireControl(w) {
+  const card = document.querySelector(`.ctrl-card[data-key="${w.key}"]`);
+  if (!card) return;
+  const resEl = card.querySelector('[data-result]');
+  const post = async (value) => {
+    resEl.className = 'ctrl-result';
+    resEl.textContent = 'applying…';
+    try {
+      const r = await fetch('/api/set', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ target: w.key, value }) });
+      const j = await r.json();
+      resEl.className = 'ctrl-result ' + (j.result || (j.error ? 'failed' : ''));
+      resEl.textContent = j.message || j.error || JSON.stringify(j);
+    } catch (e) { resEl.className = 'ctrl-result failed'; resEl.textContent = e.message; }
+  };
+
+  if (w.kind === 'coil') {
+    card.querySelector('[data-toggle]').addEventListener('click', () => {
+      const cur = liveValueFor(w) ? 1 : 0;
+      if (confirm(`${w.name}: set to ${cur ? 'OFF' : 'ON'}?`)) post(cur ? 0 : 1);
+    });
+    return;
+  }
+  const targetEl = card.querySelector('[data-target]');
+  const clamp = (v) => Math.min(w.max, Math.max(w.min, Math.round(v / w.step) * w.step));
+  const get = () => parseFloat(targetEl.textContent);
+  card.querySelector('[data-dec]').addEventListener('click', () => { targetEl.textContent = clamp(get() - w.step); });
+  card.querySelector('[data-inc]').addEventListener('click', () => { targetEl.textContent = clamp(get() + w.step); });
+  card.querySelector('[data-apply]').addEventListener('click', () => {
+    const v = clamp(get());
+    if (confirm(`Set ${w.name} to ${v}${w.unit}?`)) post(v);
+  });
+}
 
 // ---- Boot ------------------------------------------------------------------
 
