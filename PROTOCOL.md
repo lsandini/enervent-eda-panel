@@ -167,7 +167,7 @@ mode that "won't stick" can be alarm-related rather than read-only.
 | 1  | Away mode | 1 = away, 0 = present — **write-verified both ways 2026-07-12** |
 | 2  | Away long mode | 1 = away long, 0 = present — **write-verified both ways 2026-07-12** |
 | 3  | Overpressure (fireplace switch) | **write-verified both ways 2026-07-12** |
-| 10 | Manual boost | 1 = boost on |
+| 10 | Manual boost | 1 = boost on — **write-verified 2026-07-12** (applies slowly, >10 s before the coil reflects it) |
 
 Two additional write quirks (both proven on-device 2026-07-12):
 
@@ -175,10 +175,12 @@ Two additional write quirks (both proven on-device 2026-07-12):
    `coil_addr=N&value=V&slave_id=S&`. With slave_id first (the mandatory order
    for reads, and fine for register writes) the gateway silently ignores the
    coil write. This is the order the GWT app uses (`vLb`).
-2. **Coil writes apply with a ~2 s lag** — a read immediately after the write
-   returns the PRE-write state. Read-back verification must poll (control.js
-   retries for up to ~8 s). This produced misleading "write not confirmed"
-   failures with inverted-looking read-backs.
+2. **Coil writes apply with a lag** — a read immediately after the write
+   returns the PRE-write state. Mode coils settle in ~2 s, but Manual boost
+   (coil 10) takes well over 10 s. Read-back verification must poll
+   (control.js retries ~12 s, then reports `pending` instead of `failed`).
+   This produced misleading "write not confirmed" failures with
+   inverted-looking read-backs.
 
 Earlier coil guesses **16/18 were wrong** — they are firmware status flags that
 ignore writes (18 even flips by itself over minutes; read-back verification

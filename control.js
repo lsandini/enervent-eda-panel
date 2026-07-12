@@ -61,7 +61,7 @@ const WRITABLE = [
   { key: 'AWAY',      addr: 1,  kind: 'coil', name: 'Away mode',      unit: '', scale: 1, min: 0, max: 1, step: 1, verified: true },
   { key: 'AWAY_LONG', addr: 2,  kind: 'coil', name: 'Away long mode', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: true },
   { key: 'OVERPRESSURE', addr: 3, kind: 'coil', name: 'Overpressure', unit: '', scale: 1, min: 0, max: 1, step: 1, verified: true },
-  { key: 'BOOST',     addr: 10, kind: 'coil', name: 'Manual boost',   unit: '', scale: 1, min: 0, max: 1, step: 1, verified: false },
+  { key: 'BOOST',     addr: 10, kind: 'coil', name: 'Manual boost',   unit: '', scale: 1, min: 0, max: 1, step: 1, verified: true },
 ];
 
 const byKey = (key) => WRITABLE.find((w) => w.key === key);
@@ -156,18 +156,20 @@ async function setPoint(key, value) {
   }
 
   // Armed: perform the write, then verify by read-back (layer 4).
-  // The gateway applies coil writes with a ~2 s lag (an immediate read returns
-  // the PRE-write state), so poll the read-back until it matches or ~8 s pass.
+  // The gateway applies coil writes with a lag — usually ~2 s, but some points
+  // (e.g. Manual boost, coil 10) take well over 10 s to reflect. Poll the
+  // read-back; if it still doesn't match, report 'pending' rather than
+  // 'failed': the write was accepted, the device just hasn't caught up.
   try {
     await sendWrite(w.kind, w.addr, raw);
     let confirmRaw = null;
-    for (let attempt = 0; attempt < 4; attempt++) {
+    for (let attempt = 0; attempt < 6; attempt++) {
       try { confirmRaw = await readPoint(w); } catch { /* verify best-effort */ }
       if (confirmRaw === raw) break;
       await new Promise((r) => setTimeout(r, 2000));
     }
     const ok = confirmRaw === raw;
-    const r = { target: key, addr: w.addr, kind: w.kind, oldRaw, newRaw: raw, confirmRaw, value, mode: 'write', result: ok ? 'ok' : 'failed', message: ok ? `set ${w.name} to ${value}${w.unit}` : `write not confirmed (read back ${confirmRaw})` };
+    const r = { target: key, addr: w.addr, kind: w.kind, oldRaw, newRaw: raw, confirmRaw, value, mode: 'write', result: ok ? 'ok' : 'pending', message: ok ? `set ${w.name} to ${value}${w.unit}` : `write sent, not yet confirmed (still reads ${confirmRaw}) — the unit applies some changes slowly; re-check shortly` };
     audit(r);
     return r;
   } catch (e) {

@@ -304,6 +304,8 @@ function wireControl(w) {
       const j = await r.json();
       resEl.className = 'ctrl-result ' + (j.result || (j.error ? 'failed' : ''));
       resEl.textContent = j.message || j.error || JSON.stringify(j);
+      // Slow-apply points settle after the response — refresh cards to show it.
+      if (j.result === 'ok' || j.result === 'pending') setTimeout(loadControls, 8000);
     } catch (e) { resEl.className = 'ctrl-result failed'; resEl.textContent = e.message; }
   };
 
