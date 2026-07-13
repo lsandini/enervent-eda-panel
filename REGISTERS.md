@@ -46,8 +46,8 @@ Read from the device-information registers (2026-07-12):
 | 8  | `T_SPLY`     | Room supply air temperature           | °C | ×10 | 22.1 |
 | 9  | `T_WST`      | Waste air temperature                 | °C | ×10 | 48.7 |
 | 10 | `T_EXT`      | Room removed (extract) air temperature| °C | ×10 | 31.4 |
-| 11 | `T_EXT_LTO`  | Removed air before heat recovery *(EDW units: return-water temp)* | °C | ×10 | 46.6 |
-| 12 | `T_EXT_LTO`  | Removed air before heat recovery (mirrors r11) | °C | ×10 | 46.6 |
+| 11 | `T_EXT_LTO`  | Removed (extract) air temperature **before** heat recovery (TE31) | °C | ×10 | 46.6 |
+| 12 | `T_WR`       | **Return water** temperature (TE45) — EDW/water-coil units only; **n/a on this HP (EDX) unit** | °C | ×10 | 46.6 |
 | 13 | `HumEXT`     | Removed air humidity                  | %  | ×1  | 43 |
 | 29 | `LTO_N_SPLY` | Heat-recovery efficiency, supply side | %  | ×1  | 0 (summer) |
 | 30 | `LTO_N_EXT`  | Heat-recovery efficiency, exhaust side| %  | ×1  | 0 (summer) |
@@ -62,7 +62,7 @@ Read from the device-information registers (2026-07-12):
 | Reg | Variable | Meaning | Live |
 |----:|----------|---------|-----:|
 | 44 | — | **Device status word** (bit field, see §6) | — |
-| 45 | — | **Temperature control state**: 0 NONE · 1 COOLING · 2 HEAT_RECOVERY · 4 HEATING | **1 = COOLING** |
+| 45 | — | **Temperature control state**: 0 NONE · 1 COOLING · 2 HEAT_RECOVERY · 4 HEATING (EDA PDF also: 5 step-delay · 6 summer-night-cool · 7 startup · 8 stop · 9 HR-clean · 10 EXT-unit-defrost) | **1 = COOLING** |
 | 47 | `CASCADE_SP` | Cascade setpoint | 150 |
 | 48 | `CASCADE_P`  | Cascade P-term | 0 |
 | 49 | `CASCADE_I`  | Cascade I-term = heating(+)/cooling(−) demand % | −100 (full cooling) |
@@ -77,8 +77,16 @@ supply fan speed, reg 4 exhaust fan speed.
 |----:|----------|---------|:----:|:-----:|:-----:|-----:|-----------|
 | 50 | — | Ventilation level **actual** (current fan output) | % | ×1 | — | 76 | read-only |
 | 53 | — | Ventilation level **target** | % | ×1 | 0–100 | 45 | ✅ verified (this is what the panel's fan % sets) |
-| 135 | `SP_ROOM` | Room-temperature setpoint | °C | ×10 | 10–30 | 15.0 | ✅ verified |
+| 135 | `SP_ROOM` | Temperature setpoint — applies to whichever mode reg 136 selects (this unit = **exhaust** air); jalle19 `temperatureTarget` | °C | ×10 | 10–30 | 15.0 | ✅ verified |
 | 136 | — | Temperature control mode: 1 SUPPLY · 2 EXHAUST · 3 ROOM | — | — | — | 2 = EXHAUST | service |
+
+> **Note on reg 135:** the setpoint is *not* strictly a room-temperature target.
+> Per the EDA register list it is the "temperature request for the controlling
+> form in question" — i.e. it regulates whatever reg 136 selects. Our reg 136 =
+> 2 (Exhaust control), so reg 135 is the **exhaust-air** setpoint. The friendly
+> "Room temperature" label in the overview reflects how Enervent presents
+> exhaust control to end users (extract air ≈ room comfort). The `SP_ROOM` key
+> is kept as a stable identifier.
 
 > **Correction:** reg 53 is the *overall ventilation target*, not a "home"
 > preset; reg 52 is **not** the away fan speed (that's reg 100). Earlier

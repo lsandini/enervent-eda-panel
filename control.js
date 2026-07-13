@@ -44,7 +44,7 @@ const AUDIT_LOG = path.join(__dirname, 'control-audit.log');
 // Setpoint = reg 135, ×10. Write path proven on-device 2026-07-12: armed
 // write 14->15 °C (raw 140->150) succeeded with read-back confirmation.
 const WRITABLE = [
-  { key: 'SP_ROOM',  addr: 135, kind: 'reg', name: 'Room-temperature setpoint', unit: '°C', scale: 10, min: 10, max: 30, step: 1, verified: true, group: 'levels' },
+  { key: 'SP_ROOM',  addr: 135, kind: 'reg', name: 'Temperature setpoint (exhaust control)', unit: '°C', scale: 10, min: 10, max: 30, step: 1, verified: true, group: 'levels' },
   // Ventilation level target (reg 53) — plain percent. This is the fan-% the
   // panel sets; write proven on-device 2026-07-12 (44->45). Addresses corrected
   // against jalle19/eda-modbus-bridge: reg 53 = target (was mislabeled "home"),

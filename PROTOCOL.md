@@ -130,13 +130,16 @@ LTO efficiencies):
 
 ### Setpoint / config candidates (verify before writing)
 
-The firmware exposes a **Room-temperature setpoint only** — there is **no
-supply-air setpoint** (confirmed: no such string in the compiled app; the only
-"supply air" strings are readings/alarms like `Supply air cold (TE10 min)`).
+The firmware exposes a **single temperature setpoint** (reg 135) that regulates
+whatever control mode reg 136 selects — on this unit reg 136 = 2 (**exhaust
+control**), so it is the exhaust-air setpoint (presented to users as the room /
+comfort temperature). There is **no separate supply-air setpoint** (confirmed:
+no such string in the compiled app; the only "supply air" strings are
+readings/alarms like `Supply air cold (TE10 min)`).
 
 | Reg | Meaning | Observed | Notes |
 |----:|---------|---------:|-------|
-| **135** | **Room-temperature setpoint** | **14.0 °C** | ×10; read exactly 14.0 when panel setpoint = 14 °C → the user's setpoint. Wired to control layer (`SP_ROOM`); **write path verified on-device 2026-07-12** (armed write 14→15 °C, raw 140→150, read-back confirmed). |
+| **135** | **Temperature setpoint** (per reg 136 mode; this unit = exhaust) | **14.0 °C** | ×10; read exactly 14.0 when panel setpoint = 14 °C → the user's setpoint. Wired to control layer (`SP_ROOM`); **write path verified on-device 2026-07-12** (armed write 14→15 °C, raw 140→150, read-back confirmed). |
 | 132/133 | CO₂ limits? | 2000 | ppm, same config block as r135 |
 | 138/139 | temp limits? | 15.0 / 35.0 °C | min/max in same block |
 | 94  | unknown | 25.0 °C | not the setpoint |

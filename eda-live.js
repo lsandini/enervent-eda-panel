@@ -63,8 +63,15 @@ const HOLDING = [
   { addr: 8,  key: 'T_SPLY',     name: 'Room supply air temperature',     unit: '°C', scale: 10, signed: true,  conf: 'high' },
   { addr: 9,  key: 'T_WST',      name: 'Waste air temperature',           unit: '°C', scale: 10, signed: true,  conf: 'high' },
   { addr: 10, key: 'T_EXT',      name: 'Room removed air temperature',    unit: '°C', scale: 10, signed: true,  conf: 'high' },
-  { addr: 11, key: 'T_EXT_LTO2', name: 'Removed air before heat recovery (mirrors r12)', unit: '°C', scale: 10, signed: true, conf: 'low' },
-  { addr: 12, key: 'T_EXT_LTO',  name: 'Removed air temperature before heat recovery', unit: '°C', scale: 10, signed: true, conf: 'high' },
+  // reg 11 is the extract/removed air temperature BEFORE heat recovery (sensor
+  // TE31); reg 12 is the heater-element RETURN WATER temperature (TE45),
+  // meaningful only on EDW/water-coil units. jalle19 reads reg 11 as
+  // exhaustAirTemperatureBeforeHeatRecovery for non-EDW units and reg 12 as
+  // returnWaterTemperature only for EDW. Our unit is EDX (HP), so reg 12 is
+  // not applicable. (Earlier the two were swapped — reg 12 was mislabeled as
+  // the pre-HRC extract temp.)
+  { addr: 11, key: 'T_EXT_LTO',  name: 'Removed air temperature before heat recovery', unit: '°C', scale: 10, signed: true, conf: 'high' },
+  { addr: 12, key: 'T_WR',       name: 'Return water temperature (EDW/water units only — n/a on this HP unit)', unit: '°C', scale: 10, signed: true, conf: 'low' },
   { addr: 13, key: 'HumEXT',     name: 'Removed air humidity',            unit: '%',  scale: 1,  signed: false, conf: 'high' },
   { addr: 35, key: 'RH_MEAN',    name: '48h removed air humidity mean',   unit: '%',  scale: 1,  signed: false, conf: 'high' },
   { addr: 49, key: 'CASCADE_I',  name: 'Heating/Heat recovery/Cooling status', unit: '%', scale: 1, signed: true, conf: 'high' },
@@ -75,7 +82,9 @@ const HOLDING = [
   // 4 heating). Preferred over deriving mode from the cascade sign.
   { addr: 45, key: 'CTRL_STATE', name: 'Temperature control state', unit: '', scale: 1, signed: false, conf: 'high' },
   // Room-temperature setpoint (the value the user sets on the panel).
-  { addr: 135, key: 'SP_ROOM', name: 'Room-temperature setpoint', unit: '°C', scale: 10, signed: true, conf: 'high' },
+  // Temperature setpoint (jalle19 temperatureTarget). Regulates whatever reg 136
+  // selects; this unit = 2 (exhaust control), so it's the exhaust-air setpoint.
+  { addr: 135, key: 'SP_ROOM', name: 'Temperature setpoint (exhaust control)', unit: '°C', scale: 10, signed: true, conf: 'high' },
   // Ventilation level: reg 50 = actual fan output, reg 53 = target (what the
   // panel's fan-% control sets — write-verified). See REGISTERS.md; addresses
   // sourced from jalle19/eda-modbus-bridge and confirmed on-device.
