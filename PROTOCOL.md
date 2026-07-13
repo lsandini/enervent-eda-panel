@@ -102,15 +102,16 @@ live values the same day — all matched within sensor drift).
 | 8  | `T_SPLY`     | Room supply air temperature       | °C | ✓ | ✓ | high |
 | 9  | `T_WST`      | Waste air temperature             | °C | ✓ | ✓ | high |
 | 10 | `T_EXT`      | Room removed air temperature      | °C | ✓ | ✓ | high |
-| 11 | —            | mirrors r12                       | °C | ✓ | ✓ | low  |
-| 12 | `T_EXT_LTO`  | Removed air temperature **before** heat recovery | °C | ✓ | ✓ | high |
+| 11 | `T_EXT_LTO`  | Removed air temperature **before** heat recovery (TE31) | °C | ✓ | ✓ | high |
+| 12 | `T_WR`       | **Return water** temperature (TE45) — EDW/water units only, n/a on this HP unit | °C | ✓ | ✓ | low  |
 | 13 | `HumEXT`     | Removed air humidity              | %  |   |   | high |
 | 35 | `RH_MEAN`    | 48h removed air humidity mean     | %  |   |   | high |
 | 49 | `CASCADE_I`  | Heating/Heat recovery/Cooling status | % |  | ✓ | high |
 
 Correlation proof (same-moment CSV row vs live registers): `T_FRS 26.7→r6`,
 `T_SPLY_LTO 32.4→r7`, `T_SPLY 21.2→r8`, `T_WST 47.6→r9`, `T_EXT 31.1→r10`,
-`T_EXT_LTO 46.3→r11/r12`, `HumEXT 47→r13`, `RH_MEAN 41→r35`, `CASCADE_I −100→r49`.
+`T_EXT_LTO 46.3→r11` (r12 read identically — the unused return-water input tracks
+on this HP unit), `HumEXT 47→r13`, `RH_MEAN 41→r35`, `CASCADE_I −100→r49`.
 Earlier r7↔r10 swap corrected here. (Earlier docs called `T_EXT_LTO` "after
 heat recovery" — the official label says **before**.)
 
