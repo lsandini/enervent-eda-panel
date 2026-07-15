@@ -140,7 +140,7 @@ readings/alarms like `Supply air cold (TE10 min)`).
 
 | Reg | Meaning | Observed | Notes |
 |----:|---------|---------:|-------|
-| **135** | **Temperature setpoint** (per reg 136 mode; this unit = exhaust) | **14.0 °C** | ×10; read exactly 14.0 when panel setpoint = 14 °C → the user's setpoint. Wired to control layer (`SP_ROOM`); **write path verified on-device 2026-07-12** (armed write 14→15 °C, raw 140→150, read-back confirmed). |
+| **135** | **Temperature setpoint** (per reg 136 mode; this unit = exhaust) | **14.0 °C** | ×10; read exactly 14.0 when panel setpoint = 14 °C → the user's setpoint. Wired to control layer (`SP_ROOM`); **write path verified on-device 2026-07-12** (armed write 14→15 °C, raw 140→150, read-back confirmed). **Modbus/TCP note:** over port 502 this register accepts only FC16 (write-multiple), NOT FC06 (write-single) — see the bridge quirk below. Our CGI path is unaffected. |
 | 132/133 | CO₂ limits? | 2000 | ppm, same config block as r135 |
 | 138/139 | temp limits? | 15.0 / 35.0 °C | min/max in same block |
 | 94  | unknown | 25.0 °C | not the setpoint |
@@ -195,6 +195,36 @@ heating-side sensors/outputs). **Status coils reading ON** (away off, no boost):
 13, 16, 18, 19, 22, 25, 33, 38, 39, 44, 48, 49, 52, 53, 55 — firmware
 status/output flags, labels unidentified (coils ≥60 don't exist).
 
+## Modbus/TCP bridge (port 502) — single-write function codes are dropped
+
+This concerns the **other door**: the gateway's raw Modbus/TCP listener on port
+502 (client-IP allowlisted), which relays to the EDA controller over RTU. This
+is the door the jalle19 `eda-modbus-bridge` / Home Assistant integration uses —
+**not** our CGI panel (which drives the gateway's *local* libmodbus and is
+unaffected by everything here).
+
+**Finding (proven on-device 2026-07-15):** the TCP→RTU bridge relays reads and
+the *multiple*-write function codes but **silently drops the *single*-write
+codes**:
+
+| Function | Code | Over port-502 bridge |
+|----------|:----:|----------------------|
+| Read Coils / Read Holding | FC01 / FC03 | ✅ relayed |
+| Write **Single** Coil | FC05 | ❌ dropped (write is ACKed-looking but never applies) |
+| Write **Multiple** Coils | FC15 | ✅ relayed |
+| Write **Single** Register | FC06 | ❌ dropped |
+| Write **Multiple** Registers | FC16 | ✅ relayed |
+
+The EDA controller itself honours FC05/FC06 (our CGI writes prove it) — the loss
+is in the gateway's TCP bridge, which forwards only the multi-write variants.
+
+Consequence for any Modbus/TCP client: write coils with FC15 and registers with
+FC16, even for a single point. In `node-modbus`/`modbus-serial` terms that means
+`writeCoils(addr, [v])` and `writeRegisters(addr, [v])` instead of the singular
+`writeCoil` / `writeRegister`. Proof scripts: `modbus-coil-test.js` (coil 52,
+FC05 vs FC15) and `modbus-reg-test.js` (reg 135, FC06 vs FC16), both zero-dep,
+both auto-restore.
+
 ## Repo tools
 
 | File | Purpose |
@@ -203,6 +233,8 @@ status/output flags, labels unidentified (coils ≥60 don't exist).
 | `eda-live.js` | Live register/coil reads + snapshot (`node eda-live.js [watch\|scan\|reg\|coil]`) |
 | `server.js` | Clone web app: Node proxy backend + REST API |
 | `public/` | Responsive clone frontend |
+| `modbus-coil-test.js` | Port-502 coil-write probe, FC05 vs FC15 (proves the bridge drops FC05) |
+| `modbus-reg-test.js` | Port-502 register-write probe, FC06 vs FC16 (proves the bridge drops FC06); auto-restores |
 
 ## Next steps
 
